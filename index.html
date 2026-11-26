@@ -280,9 +280,9 @@
     const botUsername = params.get("bot") || "LarplBot";
 
     let items = [
-      { id: "bear", emoji: "🧸", name: "Мишка", stars: 15, coins: 15 * rate },
-      { id: "heart", emoji: "💖", name: "Сердечко", stars: 25, coins: 25 * rate },
-      { id: "ring", emoji: "💍", name: "Колечко", stars: 100, coins: 100 * rate },
+      { id: "bear", emoji: "🧸", name: "Мишка", stars: 15, coins: 300 },
+      { id: "heart", emoji: "💖", name: "Сердечко", stars: 25, coins: 500 },
+      { id: "ring", emoji: "💍", name: "Колечко", stars: 100, coins: 1500 },
     ];
 
     const rawItems = params.get("items");
@@ -309,8 +309,8 @@
     const listEl = document.getElementById("itemsList");
 
     items.forEach((item) => {
-      const itemCoins = Number(item.coins) || (Number(item.stars) || 0) * rate;
-      const itemStars = Number(item.stars) || Math.round(itemCoins / rate);
+      const itemCoins = Number(item.coins) || 0;
+      const itemStars = Number(item.stars) || 0;
       const enough = coins >= itemCoins;
 
       const card = document.createElement("div");
