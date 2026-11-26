@@ -261,7 +261,7 @@
     <div class="items-list" id="itemsList"></div>
 
     <div class="hint-box">
-      Выбери подарок из списка и нажми <b>Вывести</b>. Заявка на вывод отправится напрямую в бота, а коины спишутся с твоего баланса.
+      Выбери подарок из списка и нажми <b>Вывести</b>. Откроется бот и оформит заявку, а коины спишутся с твоего баланса.
     </div>
   </div>
 
@@ -277,6 +277,7 @@
     const params = new URLSearchParams(window.location.search);
     const rate = Number(params.get("rate")) || 100;
     const coins = Number(params.get("coins")) || 0;
+    const botUsername = params.get("bot") || "LarplBot";
 
     let items = [
       { id: "bear", emoji: "🧸", name: "Мишка", stars: 15, coins: 15 * rate },
@@ -337,26 +338,15 @@
       btn.addEventListener("click", () => {
         if (!enough || btn.disabled) return;
         btn.disabled = true;
-        btn.textContent = "Отправка...";
+        btn.textContent = "Открываю...";
 
-        const payload = JSON.stringify({ item_id: item.id });
-        if (tg && typeof tg.sendData === "function") {
-          try {
-            tg.sendData(payload);
-            return;
-          } catch (err) {
-            btn.disabled = false;
-            btn.textContent = "Вывести";
-            if (typeof tg.showAlert === "function") {
-              tg.showAlert("Ошибка отправки заявки. Открой магазин через нижнюю кнопку бота.");
-            }
-            return;
-          }
+        const deepLink = `https://t.me/${botUsername}?start=shop_${item.id}`;
+        if (tg && typeof tg.openTelegramLink === "function") {
+          tg.openTelegramLink(deepLink);
+          if (typeof tg.close === "function") tg.close();
+        } else {
+          window.location.href = deepLink;
         }
-
-        btn.disabled = false;
-        btn.textContent = "Вывести";
-        alert(`Отправлено в бота: ${payload}`);
       });
 
       listEl.appendChild(card);
