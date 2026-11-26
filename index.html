@@ -270,8 +270,8 @@
     if (tg) {
       tg.ready();
       tg.expand();
-      tg.setHeaderColor("#09090b");
-      tg.setBackgroundColor("#09090b");
+      if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#09090b");
+      if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#09090b");
     }
 
     const params = new URLSearchParams(window.location.search);
@@ -335,13 +335,28 @@
 
       const btn = card.querySelector(".buy-btn");
       btn.addEventListener("click", () => {
-        if (!enough) return;
+        if (!enough || btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = "Отправка...";
+
         const payload = JSON.stringify({ item_id: item.id });
         if (tg && typeof tg.sendData === "function") {
-          tg.sendData(payload);
-        } else {
-          alert(`Отправлено в бота: ${payload}`);
+          try {
+            tg.sendData(payload);
+            return;
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = "Вывести";
+            if (typeof tg.showAlert === "function") {
+              tg.showAlert("Ошибка отправки заявки. Открой магазин через нижнюю кнопку бота.");
+            }
+            return;
+          }
         }
+
+        btn.disabled = false;
+        btn.textContent = "Вывести";
+        alert(`Отправлено в бота: ${payload}`);
       });
 
       listEl.appendChild(card);
