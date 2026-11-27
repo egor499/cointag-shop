@@ -308,6 +308,7 @@
     const withdrawLeft = Number(params.get("withdraw_left")) || 0;
     const shopRefs = Math.max(0, Number(params.get("shop_refs")) || 0);
     const withdrawUnlocked = hasPremium || withdrawLeft > 0;
+    const botUsername = (params.get("bot") || "LarplBot").replace(/^@/, "");
 
     let items = [
       { id: "bear", emoji: "🧸", name: "Мишка", stars: 15, coins: 300 },
@@ -387,11 +388,36 @@
       const btn = card.querySelector(".buy-btn");
       btn.addEventListener("click", () => {
         if (!canBuy) return;
+
+        btn.disabled = true;
+        btn.textContent = "Отправка...";
+
+        const deepLink = `https://t.me/${botUsername}?start=shop_${encodeURIComponent(item.id)}`;
         const payload = JSON.stringify({ item_id: item.id });
-        if (tg && typeof tg.sendData === "function") {
-          tg.sendData(payload);
-        } else {
-          alert(`Отправлено в бота: ${payload}`);
+
+        try {
+          if (tg && typeof tg.openTelegramLink === "function") {
+            tg.openTelegramLink(deepLink);
+            if (typeof tg.close === "function") {
+              setTimeout(() => tg.close(), 150);
+            }
+            return;
+          }
+
+          if (tg && typeof tg.sendData === "function") {
+            tg.sendData(payload);
+            return;
+          }
+
+          window.location.href = deepLink;
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Вывести";
+          if (tg && typeof tg.showAlert === "function") {
+            tg.showAlert("Не удалось отправить заявку. Попробуй ещё раз.");
+          } else {
+            alert("Не удалось отправить заявку.");
+          }
         }
       });
 
