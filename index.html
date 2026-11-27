@@ -15,7 +15,7 @@
       --border-strong: #3a3a44;
       --text-main: #f4f4f6;
       --text-muted: #9a9aa6;
-      --ok: #d4d4d8;
+      --ok: #e4e4e7;
     }
 
     * {
@@ -107,6 +107,23 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .access-banner {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .access-banner.unlocked {
+      border-color: #454550;
+      color: var(--ok);
+      background: linear-gradient(145deg, #18181d, #111115);
     }
 
     .section-title {
@@ -246,7 +263,7 @@
     <div class="topbar">
       <div class="brand-row">
         <div class="brand-title">COINTAG SHOP</div>
-        <div class="rate-pill" id="rateLabel">1 ★ = 100 КоинТэг</div>
+        <div class="rate-pill" id="rateLabel">1 ★ = 25 КоинТэг</div>
       </div>
       <div class="balance-box">
         <div>
@@ -255,13 +272,16 @@
         </div>
         <div class="user-chip" id="userChip">Гость</div>
       </div>
+      <div class="access-banner" id="accessBanner">
+        Проверка доступа к выводу...
+      </div>
     </div>
 
     <div class="section-title">Подарки для вывода</div>
     <div class="items-list" id="itemsList"></div>
 
     <div class="hint-box">
-      Выбери подарок из списка и нажми <b>Вывести</b>. Откроется бот и оформит заявку, а коины спишутся с твоего баланса.
+      Вывод подарков открывается на <b>24 часа</b> после <b>3 новых друзей</b>, которые зашли в магазин, либо доступен без ожидания с активным <b>PREMIUM</b>.
     </div>
   </div>
 
@@ -270,14 +290,24 @@
     if (tg) {
       tg.ready();
       tg.expand();
-      if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#09090b");
-      if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#09090b");
+      tg.setHeaderColor("#09090b");
+      tg.setBackgroundColor("#09090b");
+    }
+
+    function formatLeft(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return `${h} ч ${m} мин`;
     }
 
     const params = new URLSearchParams(window.location.search);
-    const rate = Number(params.get("rate")) || 100;
+    const rate = Number(params.get("rate")) || 25;
     const coins = Number(params.get("coins")) || 0;
-    const botUsername = params.get("bot") || "LarplBot";
+    const hasPremium = params.get("has_premium") === "1";
+    const withdrawLeft = Number(params.get("withdraw_left")) || 0;
+    const shopRefs = Math.max(0, Number(params.get("shop_refs")) || 0);
+    const withdrawUnlocked = hasPremium || withdrawLeft > 0;
 
     let items = [
       { id: "bear", emoji: "🧸", name: "Мишка", stars: 15, coins: 300 },
@@ -306,12 +336,32 @@
       userChip.textContent = `ID ${params.get("user_id")}`;
     }
 
+    const accessBanner = document.getElementById("accessBanner");
+    if (hasPremium) {
+      accessBanner.classList.add("unlocked");
+      accessBanner.innerHTML = "🔓 <b>Вывод доступен:</b> активен статус <b>PREMIUM</b>.";
+    } else if (withdrawLeft > 0) {
+      accessBanner.classList.add("unlocked");
+      accessBanner.innerHTML = `🔓 <b>Вывод доступен:</b> окно открыто ещё на <b>${formatLeft(withdrawLeft)}</b>.`;
+    } else {
+      const leftRefs = Math.max(0, 3 - shopRefs);
+      accessBanner.innerHTML = `🔒 <b>Вывод закрыт:</b> нужно ещё <b>${leftRefs}</b> друга в магазине (<b>${shopRefs}/3</b>) для окна на 24 часа или <b>PREMIUM</b>.`;
+    }
+
     const listEl = document.getElementById("itemsList");
 
     items.forEach((item) => {
-      const itemCoins = Number(item.coins) || 0;
-      const itemStars = Number(item.stars) || 0;
-      const enough = coins >= itemCoins;
+      const itemCoins = Number(item.coins) || (Number(item.stars) || 0) * rate;
+      const itemStars = Number(item.stars) || Math.round(itemCoins / rate);
+      const enoughCoins = coins >= itemCoins;
+      const canBuy = enoughCoins && withdrawUnlocked;
+
+      let badgeText = "Доступно к выводу";
+      if (!withdrawUnlocked) {
+        badgeText = "Закрыто (нужно 3 друга или PREMIUM)";
+      } else if (!enoughCoins) {
+        badgeText = `Не хватает ${(itemCoins - coins).toLocaleString("ru-RU")}`;
+      }
 
       const card = document.createElement("div");
       card.className = "gift-card";
@@ -325,10 +375,10 @@
           </div>
         </div>
         <div class="gift-footer">
-          <span class="status-badge ${enough ? "ready" : ""}">
-            ${enough ? "Доступно к выводу" : `Не хватает ${(itemCoins - coins).toLocaleString("ru-RU")}`}
+          <span class="status-badge ${canBuy ? "ready" : ""}">
+            ${badgeText}
           </span>
-          <button class="buy-btn" ${enough ? "" : "disabled"} data-id="${item.id}">
+          <button class="buy-btn" ${canBuy ? "" : "disabled"} data-id="${item.id}">
             Вывести
           </button>
         </div>
@@ -336,16 +386,12 @@
 
       const btn = card.querySelector(".buy-btn");
       btn.addEventListener("click", () => {
-        if (!enough || btn.disabled) return;
-        btn.disabled = true;
-        btn.textContent = "Открываю...";
-
-        const deepLink = `https://t.me/${botUsername}?start=shop_${item.id}`;
-        if (tg && typeof tg.openTelegramLink === "function") {
-          tg.openTelegramLink(deepLink);
-          if (typeof tg.close === "function") tg.close();
+        if (!canBuy) return;
+        const payload = JSON.stringify({ item_id: item.id });
+        if (tg && typeof tg.sendData === "function") {
+          tg.sendData(payload);
         } else {
-          window.location.href = deepLink;
+          alert(`Отправлено в бота: ${payload}`);
         }
       });
 
