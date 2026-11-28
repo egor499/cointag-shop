@@ -3,19 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CoinTag Shop</title>
+  <title>CoinTag Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg-main: #09090b;
-      --bg-card: #121215;
-      --bg-card-hover: #18181c;
-      --bg-soft: #1c1c21;
-      --border: #27272d;
-      --border-strong: #3a3a44;
-      --text-main: #f4f4f6;
-      --text-muted: #9a9aa6;
-      --ok: #e4e4e7;
+      --bg-sky-top: #38bdf8;
+      --bg-sky-mid: #0ea5e9;
+      --bg-sky-bot: #0284c7;
+      --surface: rgba(10, 25, 47, 0.78);
+      --surface-strong: rgba(8, 20, 38, 0.9);
+      --surface-soft: rgba(255, 255, 255, 0.16);
+      --border: rgba(255, 255, 255, 0.28);
+      --border-strong: rgba(255, 255, 255, 0.48);
+      --text-main: #ffffff;
+      --text-muted: #e0f2fe;
+      --accent: #fef08a;
+      --accent-dark: #082f49;
+      --success-bg: #dcfce7;
+      --success-text: #14532d;
+      --danger-bg: #fee2e2;
+      --danger-text: #7f1d1d;
     }
 
     * {
@@ -28,11 +35,13 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background:
-        radial-gradient(circle at 50% -10%, rgba(161, 161, 170, 0.12), transparent 55%),
-        var(--bg-main);
+        radial-gradient(circle at 20% 5%, rgba(255, 255, 255, 0.35), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(186, 230, 253, 0.4), transparent 50%),
+        linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-mid) 52%, var(--bg-sky-bot) 100%);
+      background-attachment: fixed;
       color: var(--text-main);
       min-height: 100vh;
-      padding: 18px 14px 28px;
+      padding: 16px 14px 34px;
     }
 
     .container {
@@ -41,12 +50,13 @@
     }
 
     .topbar {
-      background: var(--bg-card);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      border-radius: 20px;
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 12px 28px rgba(2, 62, 115, 0.35);
     }
 
     .brand-row {
@@ -54,20 +64,21 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .brand-title {
       font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      color: var(--text-main);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #ffffff;
     }
 
     .rate-pill {
       font-size: 12px;
+      font-weight: 600;
       color: var(--text-muted);
-      background: var(--bg-soft);
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       padding: 5px 10px;
       border-radius: 999px;
@@ -78,9 +89,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: linear-gradient(145deg, #16161a, #0e0e11);
+      background: var(--surface-strong);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 15px;
       padding: 12px 14px;
     }
 
@@ -93,27 +104,28 @@
     .balance-value {
       font-size: 20px;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--accent);
     }
 
     .user-chip {
       font-size: 12px;
-      color: var(--text-muted);
-      background: var(--bg-soft);
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       padding: 6px 10px;
       border-radius: 10px;
-      max-width: 150px;
+      max-width: 145px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     .access-banner {
-      margin-top: 12px;
-      padding: 11px 13px;
-      border-radius: 14px;
-      background: var(--bg-soft);
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       font-size: 12px;
       line-height: 1.45;
@@ -121,17 +133,373 @@
     }
 
     .access-banner.unlocked {
-      border-color: #454550;
-      color: var(--ok);
-      background: linear-gradient(145deg, #18181d, #111115);
+      border-color: rgba(134, 239, 172, 0.65);
+      color: #ecfdf5;
+      background: rgba(20, 83, 45, 0.45);
     }
 
-    .section-title {
+    /* Навигация по 4 разделам */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 14px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .tab-btn span.ico {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .tab-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--accent-dark);
+      border-color: #ffffff;
+      box-shadow: 0 8px 20px rgba(3, 105, 161, 0.35);
+    }
+
+    .section-panel {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .section-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 26px rgba(2, 62, 115, 0.28);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .price-tag {
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--accent);
+      color: var(--accent-dark);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    /* 1. Колесо фортуны */
+    .wheel-stage {
+      position: relative;
+      width: 248px;
+      height: 248px;
+      margin: 8px auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      width: 0;
+      height: 0;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-top: 24px solid #ffffff;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+    }
+
+    /* Сектора:
+       0..180° (50%) = 25 КоинТэг (#38bdf8)
+       180..288° (30%) = 50 КоинТэг (#6366f1)
+       288..360° (20%) = 🧸 Мишка (#f59e0b)
+    */
+    .fortune-wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), inset 0 0 18px rgba(255, 255, 255, 0.25);
+      background: conic-gradient(
+        #38bdf8 0deg 180deg,
+        #6366f1 180deg 288deg,
+        #f59e0b 288deg 360deg
+      );
+      position: relative;
+      transition: transform 4.2s cubic-bezier(0.14, 0.85, 0.22, 1);
+    }
+
+    .wheel-label {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform-origin: 0 0;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .wheel-center {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--surface-strong);
+      border: 3px solid #ffffff;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .legend-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+
+    /* 1. Кейс и бегущая лента */
+    .case-box-visual {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(8, 20, 38, 0.72));
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .case-emoji-hero {
+      font-size: 42px;
+      line-height: 1.1;
+      display: inline-block;
+      transition: transform 0.25s ease;
+    }
+
+    .case-emoji-hero.pop {
+      transform: scale(1.18) rotate(-4deg);
+    }
+
+    .case-caption {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .spinner-track-wrap {
+      position: relative;
+      height: 86px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .spinner-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .spinner-track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      gap: 10px;
+      padding: 0 12px;
+      will-change: transform;
+      transition: transform 3.8s cubic-bezier(0.12, 0.86, 0.2, 1);
+    }
+
+    .strip-tile {
+      width: 82px;
+      min-width: 82px;
+      height: 66px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .strip-tile.win {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(254, 240, 138, 0.55);
+      background: rgba(254, 240, 138, 0.2);
+    }
+
+    .strip-ico {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .strip-txt {
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .drops-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .drop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+
+    .drop-chance {
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      background: #ffffff;
+      color: var(--accent-dark);
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .win-banner {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 13px;
+      background: rgba(20, 83, 45, 0.55);
+      border: 1px solid rgba(134, 239, 172, 0.7);
+      color: #f0fdf4;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      display: none;
+    }
+
+    .win-banner.show {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    /* 2. Магазин подарков */
+    .section-label {
       font-size: 13px;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      color: var(--text-muted);
-      margin: 14px 4px 10px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 6px rgba(2, 62, 115, 0.45);
+      margin: 6px 2px 10px;
     }
 
     .items-list {
@@ -141,19 +509,15 @@
     }
 
     .gift-card {
-      background: var(--bg-card);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 15px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      transition: border-color 0.2s ease, transform 0.15s ease, background 0.2s ease;
-    }
-
-    .gift-card:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--border-strong);
+      box-shadow: 0 10px 22px rgba(2, 62, 115, 0.25);
     }
 
     .gift-main {
@@ -163,17 +527,16 @@
     }
 
     .gift-thumb {
-      width: 64px;
-      height: 64px;
-      min-width: 64px;
+      width: 62px;
+      height: 62px;
+      min-width: 62px;
       border-radius: 16px;
-      background: linear-gradient(160deg, #232329, #131317);
+      background: var(--surface-strong);
       border: 1px solid var(--border-strong);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 32px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      font-size: 31px;
     }
 
     .gift-info {
@@ -184,14 +547,14 @@
     .gift-name {
       font-size: 17px;
       font-weight: 700;
-      color: var(--text-main);
-      margin-bottom: 4px;
+      color: #ffffff;
+      margin-bottom: 3px;
     }
 
     .gift-price {
       font-size: 14px;
-      font-weight: 600;
-      color: #e4e4e7;
+      font-weight: 700;
+      color: var(--accent);
     }
 
     .gift-stars {
@@ -213,26 +576,27 @@
       font-size: 12px;
       padding: 5px 9px;
       border-radius: 9px;
-      background: var(--bg-soft);
+      background: var(--surface-soft);
       border: 1px solid var(--border);
       color: var(--text-muted);
     }
 
     .status-badge.ready {
-      color: var(--ok);
-      border-color: #454550;
+      color: #ecfdf5;
+      border-color: rgba(134, 239, 172, 0.65);
+      background: rgba(20, 83, 45, 0.45);
     }
 
     .buy-btn {
-      border: 1px solid #d4d4d8;
-      background: #e4e4e7;
-      color: #09090b;
-      font-weight: 700;
+      border: none;
+      background: #ffffff;
+      color: var(--accent-dark);
+      font-weight: 800;
       font-size: 13px;
       padding: 9px 15px;
       border-radius: 12px;
       cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.1s ease;
+      transition: transform 0.1s ease, opacity 0.15s ease;
     }
 
     .buy-btn:active {
@@ -240,21 +604,124 @@
     }
 
     .buy-btn:disabled {
-      background: #1c1c21;
-      color: #6e6e7a;
-      border-color: #27272d;
+      background: rgba(8, 20, 38, 0.65);
+      color: #93c5fd;
+      border: 1px solid rgba(255, 255, 255, 0.18);
       cursor: not-allowed;
     }
 
     .hint-box {
-      margin-top: 16px;
+      margin-top: 14px;
       padding: 12px 14px;
       border-radius: 14px;
-      background: rgba(24, 24, 28, 0.85);
+      background: var(--surface);
       border: 1px solid var(--border);
       font-size: 12px;
       line-height: 1.45;
       color: var(--text-muted);
+    }
+
+    /* 3. Промокоды */
+    .promo-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .promo-input {
+      flex: 1;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .promo-input::placeholder {
+      color: #93c5fd;
+      text-transform: none;
+      font-weight: 500;
+    }
+
+    .promo-apply-btn {
+      border: none;
+      border-radius: 13px;
+      padding: 0 18px;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--accent);
+      color: var(--accent-dark);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .promo-msg {
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .promo-msg.show {
+      display: block;
+    }
+
+    .promo-msg.ok {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .promo-msg.err {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    /* 4. Ивент */
+    .event-stage {
+      position: relative;
+      min-height: 360px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2px solid var(--border-strong);
+      box-shadow: 0 14px 32px rgba(2, 62, 115, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+    }
+
+    .event-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .event-dark-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 2;
+    }
+
+    .event-center-text {
+      position: relative;
+      z-index: 3;
+      color: #ffffff;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 14px 22px;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
     }
   </style>
 </head>
@@ -262,7 +729,7 @@
   <div class="container">
     <div class="topbar">
       <div class="brand-row">
-        <div class="brand-title">COINTAG SHOP</div>
+        <div class="brand-title">COINTAG MINI APP</div>
         <div class="rate-pill" id="rateLabel">1 ★ = 25 КоинТэг</div>
       </div>
       <div class="balance-box">
@@ -277,12 +744,230 @@
       </div>
     </div>
 
-    <div class="section-title">Подарки для вывода</div>
-    <div class="items-list" id="itemsList"></div>
-
-    <div class="hint-box">
-      Вывод подарков открывается на <b>24 часа</b> после <b>3 новых друзей</b>, которые зашли в магазин, либо доступен без ожидания с активным <b>PREMIUM</b>.
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="case_fortune" type="button">
+        <span class="ico">🎰</span>
+        <span>Кейс и Фортуна</span>
+      </button>
+      <button class="tab-btn" data-tab="shop" type="button">
+        <span class="ico">🛍</span>
+        <span>Магазин</span>
+      </button>
+      <button class="tab-btn" data-tab="promo" type="button">
+        <span class="ico">🎟</span>
+        <span>Промокоды</span>
+      </button>
+      <button class="tab-btn" data-tab="event" type="button">
+        <span class="ico">🎄</span>
+        <span>Ивент</span>
+      </button>
     </div>
+
+    <!-- РАЗДЕЛ 1: КЕЙС И КОЛЕСО ФОРТУНЫ -->
+    <section class="section-panel active" id="panel-case_fortune">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎡 Колесо фортуны</div>
+          <div class="price-tag">10 ★</div>
+        </div>
+        <div class="card-desc">
+          Колесо поделено на 3 сектора разного размера. Крути и забирай награду!
+        </div>
+
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <div class="fortune-wheel" id="fortuneWheel">
+            <!-- Центр 50% сектора (0..180 deg) -> 90 deg -->
+            <div class="wheel-label" style="transform: rotate(90deg) translate(62px, -6px);">25 коинов (50%)</div>
+            <!-- Центр 30% сектора (180..288 deg) -> 234 deg -->
+            <div class="wheel-label" style="transform: rotate(234deg) translate(58px, -6px);">50 коинов (30%)</div>
+            <!-- Центр 20% сектора (288..360 deg) -> 324 deg -->
+            <div class="wheel-label" style="transform: rotate(324deg) translate(58px, -6px);">🧸 Мишка (20%)</div>
+          </div>
+          <div class="wheel-center">✨</div>
+        </div>
+
+        <div class="legend-list">
+          <div class="legend-item">
+            <span><i class="dot" style="background:#38bdf8;"></i>Большой сектор — <b>25 КоинТэг</b></span>
+            <span class="drop-chance">50%</span>
+          </div>
+          <div class="legend-item">
+            <span><i class="dot" style="background:#6366f1;"></i>Средний сектор — <b>50 КоинТэг</b></span>
+            <span class="drop-chance">30%</span>
+          </div>
+          <div class="legend-item">
+            <span><i class="dot" style="background:#f59e0b;"></i>Малый сектор — <b>🧸 Мишка</b></span>
+            <span class="drop-chance">20%</span>
+          </div>
+        </div>
+
+        <button class="action-btn" id="spinWheelBtn" type="button">
+          Крутить фортуну за 10 ★
+        </button>
+        <div class="win-banner" id="wheelResultBanner"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📦 Обычный кейс</div>
+          <div class="price-tag">15 ★</div>
+        </div>
+        <div class="card-desc">
+          Над коробкой прокручивается лента призов и останавливается на твоём дропе.
+        </div>
+
+        <div class="case-box-visual">
+          <div class="case-emoji-hero" id="caseBoxIcon">🎁</div>
+          <div class="case-caption" id="caseStatusText">Готов к открытию</div>
+        </div>
+
+        <div class="spinner-track-wrap">
+          <div class="spinner-marker"></div>
+          <div class="spinner-track" id="caseTrack"></div>
+        </div>
+
+        <button class="action-btn" id="openCaseBtn" type="button">
+          Открыть кейс за 15 ★
+        </button>
+        <div class="win-banner" id="caseResultBanner"></div>
+
+        <div class="section-label" style="margin-top:16px;">Возможный дроп из кейса</div>
+        <div class="drops-list">
+          <div class="drop-row">
+            <span>🪙 <b>30 КоинТэг</b></span>
+            <span class="drop-chance">45%</span>
+          </div>
+          <div class="drop-row">
+            <span>🪙 <b>50 КоинТэг</b></span>
+            <span class="drop-chance">30%</span>
+          </div>
+          <div class="drop-row">
+            <span>🧸 <b>Мишка</b></span>
+            <span class="drop-chance">24.9%</span>
+          </div>
+          <div class="drop-row">
+            <span>💎 <b>500 КоинТэг</b></span>
+            <span class="drop-chance">0.1%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- РАЗДЕЛ 2: МАГАЗИН ПОДАРКОВ -->
+    <section class="section-panel" id="panel-shop">
+      <div class="section-label">Подарки для вывода</div>
+      <div class="items-list" id="itemsList"></div>
+
+      <div class="hint-box">
+        Вывод подарков открывается на <b>24 часа</b> после <b>3 новых друзей</b>, которые зашли в магазин, либо доступен без ожидания с активным <b>PREMIUM</b>.
+      </div>
+    </section>
+
+    <!-- РАЗДЕЛ 3: ПРОМОКОДЫ -->
+    <section class="section-panel" id="panel-promo">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎟 Активация промокода</div>
+          <div class="price-tag">Бонусы</div>
+        </div>
+        <div class="card-desc">
+          Введи промокод, чтобы получить бонусные КоинТэг на баланс.
+        </div>
+
+        <div class="promo-row">
+          <input
+            type="text"
+            id="promoInput"
+            class="promo-input"
+            placeholder="Введите промокод..."
+            maxlength="32"
+            autocomplete="off"
+          />
+          <button class="promo-apply-btn" id="applyPromoBtn" type="button">
+            Применить
+          </button>
+        </div>
+
+        <div class="promo-msg" id="promoMessage"></div>
+      </div>
+    </section>
+
+    <!-- РАЗДЕЛ 4: ИВЕНТ -->
+    <section class="section-panel" id="panel-event">
+      <div class="event-stage">
+        <!-- Новогодний арт: Гринч и Дед Мороз на зимнем фоне -->
+        <svg class="event-bg-svg" viewBox="0 0 460 380" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="nySky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0f294a" />
+              <stop offset="60%" stop-color="#1e4e79" />
+              <stop offset="100%" stop-color="#93c5fd" />
+            </linearGradient>
+          </defs>
+          <rect width="460" height="380" fill="url(#nySky)" />
+
+          <!-- Снежинки / звёзды -->
+          <circle cx="55" cy="52" r="3" fill="#ffffff" opacity="0.85" />
+          <circle cx="130" cy="36" r="2" fill="#ffffff" opacity="0.7" />
+          <circle cx="230" cy="48" r="3.5" fill="#fef08a" opacity="0.9" />
+          <circle cx="340" cy="40" r="2.5" fill="#ffffff" opacity="0.8" />
+          <circle cx="405" cy="68" r="3" fill="#ffffff" opacity="0.85" />
+          <circle cx="88" cy="110" r="2" fill="#ffffff" opacity="0.65" />
+          <circle cx="375" cy="115" r="2" fill="#ffffff" opacity="0.65" />
+
+          <!-- Ёлка по центру -->
+          <polygon points="230,75 185,155 275,155" fill="#15803d" />
+          <polygon points="230,115 170,210 290,210" fill="#166534" />
+          <polygon points="230,160 155,270 305,270" fill="#14532d" />
+          <rect x="218" y="270" width="24" height="26" fill="#78350f" />
+          <circle cx="230" cy="68" r="8" fill="#facc15" />
+          <circle cx="205" cy="145" r="5" fill="#ef4444" />
+          <circle cx="252" cy="185" r="5" fill="#38bdf8" />
+          <circle cx="195" cy="235" r="5" fill="#fef08a" />
+          <circle cx="268" cy="245" r="5" fill="#f43f5e" />
+
+          <!-- Сугроб внизу -->
+          <ellipse cx="230" cy="345" rx="280" ry="62" fill="#f8fafc" />
+
+          <!-- Гринч (слева) -->
+          <g transform="translate(105, 225)">
+            <rect x="-18" y="25" width="36" height="58" rx="14" fill="#4d7c0f" />
+            <circle cx="0" cy="4" r="24" fill="#65a30d" />
+            <!-- Шапка Гринча -->
+            <path d="M-22,-8 Q0,-34 24,-10 L38,-22 L22,-2 Z" fill="#dc2626" />
+            <circle cx="40" cy="-22" r="5" fill="#ffffff" />
+            <!-- Глаза и хитрая ухмылка -->
+            <circle cx="-8" cy="2" r="4" fill="#fef08a" />
+            <circle cx="9" cy="2" r="4" fill="#fef08a" />
+            <circle cx="-8" cy="2" r="1.8" fill="#1a2e05" />
+            <circle cx="9" cy="2" r="1.8" fill="#1a2e05" />
+            <path d="M-11,13 Q0,21 12,11" stroke="#1a2e05" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          </g>
+
+          <!-- Дед Мороз (справа) -->
+          <g transform="translate(355, 222)">
+            <rect x="-22" y="24" width="44" height="62" rx="16" fill="#dc2626" />
+            <rect x="-22" y="54" width="44" height="8" fill="#1e293b" />
+            <rect x="-5" y="53" width="10" height="10" fill="#facc15" />
+            <circle cx="0" cy="2" r="22" fill="#fed7aa" />
+            <!-- Борода -->
+            <path d="M-20,6 Q0,38 20,6 Q14,26 0,28 Q-14,26 -20,6 Z" fill="#ffffff" />
+            <!-- Шапка Деда Мороза -->
+            <path d="M-21,-10 Q0,-36 22,-10 Z" fill="#dc2626" />
+            <rect x="-23" y="-13" width="46" height="8" rx="4" fill="#ffffff" />
+            <circle cx="23" cy="-10" r="6" fill="#ffffff" />
+            <!-- Глаза и нос -->
+            <circle cx="-7" cy="0" r="2.5" fill="#0f172a" />
+            <circle cx="7" cy="0" r="2.5" fill="#0f172a" />
+            <circle cx="0" cy="5" r="3.5" fill="#fb7185" />
+          </g>
+        </svg>
+
+        <div class="event-dark-overlay"></div>
+        <div class="event-center-text">COMING SOON</div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -290,8 +975,8 @@
     if (tg) {
       tg.ready();
       tg.expand();
-      tg.setHeaderColor("#09090b");
-      tg.setBackgroundColor("#09090b");
+      tg.setHeaderColor("#38bdf8");
+      tg.setBackgroundColor("#0284c7");
     }
 
     function formatLeft(sec) {
@@ -303,7 +988,7 @@
 
     const params = new URLSearchParams(window.location.search);
     const rate = Number(params.get("rate")) || 25;
-    const coins = Number(params.get("coins")) || 0;
+    let coins = Number(params.get("coins")) || 0;
     const hasPremium = params.get("has_premium") === "1";
     const withdrawLeft = Number(params.get("withdraw_left")) || 0;
     const shopRefs = Math.max(0, Number(params.get("shop_refs")) || 0);
@@ -326,8 +1011,13 @@
       } catch (e) {}
     }
 
+    const balanceEl = document.getElementById("balanceValue");
+    function renderBalance() {
+      balanceEl.textContent = `${coins.toLocaleString("ru-RU")} КоинТэг`;
+    }
+
     document.getElementById("rateLabel").textContent = `1 ★ = ${rate} КоинТэг`;
-    document.getElementById("balanceValue").textContent = `${coins.toLocaleString("ru-RU")} КоинТэг`;
+    renderBalance();
 
     const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
     const userChip = document.getElementById("userChip");
@@ -349,79 +1039,297 @@
       accessBanner.innerHTML = `🔒 <b>Вывод закрыт:</b> нужно ещё <b>${leftRefs}</b> друга в магазине (<b>${shopRefs}/3</b>) для окна на 24 часа или <b>PREMIUM</b>.`;
     }
 
-    const listEl = document.getElementById("itemsList");
-
-    items.forEach((item) => {
-      const itemCoins = Number(item.coins) || (Number(item.stars) || 0) * rate;
-      const itemStars = Number(item.stars) || Math.round(itemCoins / rate);
-      const enoughCoins = coins >= itemCoins;
-      const canBuy = enoughCoins && withdrawUnlocked;
-
-      let badgeText = "Доступно к выводу";
-      if (!withdrawUnlocked) {
-        badgeText = "Закрыто (нужно 3 друга или PREMIUM)";
-      } else if (!enoughCoins) {
-        badgeText = `Не хватает ${(itemCoins - coins).toLocaleString("ru-RU")}`;
-      }
-
-      const card = document.createElement("div");
-      card.className = "gift-card";
-      card.innerHTML = `
-        <div class="gift-main">
-          <div class="gift-thumb">${item.emoji || "🎁"}</div>
-          <div class="gift-info">
-            <div class="gift-name">${item.name}</div>
-            <div class="gift-price">${itemCoins.toLocaleString("ru-RU")} КоинТэг</div>
-            <div class="gift-stars">Эквивалент: ${itemStars} ★</div>
-          </div>
-        </div>
-        <div class="gift-footer">
-          <span class="status-badge ${canBuy ? "ready" : ""}">
-            ${badgeText}
-          </span>
-          <button class="buy-btn" ${canBuy ? "" : "disabled"} data-id="${item.id}">
-            Вывести
-          </button>
-        </div>
-      `;
-
-      const btn = card.querySelector(".buy-btn");
-      btn.addEventListener("click", () => {
-        if (!canBuy) return;
-
-        btn.disabled = true;
-        btn.textContent = "Отправка...";
-
-        const deepLink = `https://t.me/${botUsername}?start=shop_${encodeURIComponent(item.id)}`;
-        const payload = JSON.stringify({ item_id: item.id });
-
-        try {
-          if (tg && typeof tg.openTelegramLink === "function") {
-            tg.openTelegramLink(deepLink);
-            if (typeof tg.close === "function") {
-              setTimeout(() => tg.close(), 150);
-            }
-            return;
-          }
-
-          if (tg && typeof tg.sendData === "function") {
-            tg.sendData(payload);
-            return;
-          }
-
-          window.location.href = deepLink;
-        } catch (err) {
-          btn.disabled = false;
-          btn.textContent = "Вывести";
-          if (tg && typeof tg.showAlert === "function") {
-            tg.showAlert("Не удалось отправить заявку. Попробуй ещё раз.");
-          } else {
-            alert("Не удалось отправить заявку.");
-          }
+    function notifyBot(dataObj) {
+      try {
+        if (tg && typeof tg.sendData === "function") {
+          tg.sendData(JSON.stringify(dataObj));
         }
+      } catch (e) {}
+    }
+
+    // Переключение между 4 разделами
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".section-panel");
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetTab = btn.dataset.tab;
+        tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+        panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${targetTab}`));
+      });
+    });
+
+    // 1A. КОЛЕСО ФОРТУНЫ (стоимость 10 звёзд)
+    // Сектора:
+    // 0..180 deg (50%) -> 25 КоинТэг
+    // 180..288 deg (30%) -> 50 КоинТэг
+    // 288..360 deg (20%) -> Мишка
+    const fortuneSectors = [
+      { id: "coins_25", label: "25 КоинТэг", emoji: "🪙", coins: 25, chance: 50, startDeg: 0, endDeg: 180 },
+      { id: "coins_50", label: "50 КоинТэг", emoji: "🪙", coins: 50, chance: 30, startDeg: 180, endDeg: 288 },
+      { id: "bear", label: "🧸 Мишка", emoji: "🧸", coins: 0, chance: 20, startDeg: 288, endDeg: 360 },
+    ];
+
+    function pickWeighted(list) {
+      const r = Math.random() * 100;
+      let acc = 0;
+      for (const item of list) {
+        acc += item.chance;
+        if (r <= acc) return item;
+      }
+      return list[list.length - 1];
+    }
+
+    const fortuneWheel = document.getElementById("fortuneWheel");
+    const spinWheelBtn = document.getElementById("spinWheelBtn");
+    const wheelResultBanner = document.getElementById("wheelResultBanner");
+    let currentWheelAngle = 0;
+    let wheelSpinning = false;
+
+    spinWheelBtn.addEventListener("click", () => {
+      if (wheelSpinning) return;
+      wheelSpinning = true;
+      spinWheelBtn.disabled = true;
+      wheelResultBanner.classList.remove("show");
+
+      const prize = pickWeighted(fortuneSectors);
+      const margin = 12;
+      const targetAngleInWheel =
+        prize.startDeg + margin + Math.random() * Math.max(4, (prize.endDeg - prize.startDeg) - margin * 2);
+
+      // Указатель сверху (0 deg). Чтобы точка targetAngleInWheel встала под указатель,
+      // колесо нужно повернуть на (360 - targetAngleInWheel) mod 360.
+      const desiredMod = (360 - targetAngleInWheel) % 360;
+      const currentMod = ((currentWheelAngle % 360) + 360) % 360;
+      let delta = desiredMod - currentMod;
+      if (delta < 0) delta += 360;
+
+      const extraSpins = 6 * 360;
+      currentWheelAngle += extraSpins + delta;
+      fortuneWheel.style.transform = `rotate(${currentWheelAngle}deg)`;
+
+      setTimeout(() => {
+        if (prize.coins > 0) {
+          coins += prize.coins;
+          renderBalance();
+          renderShopItems();
+        }
+        wheelResultBanner.textContent = `🎉 Выпало в Фортуне: ${prize.label}!`;
+        wheelResultBanner.classList.add("show");
+        notifyBot({ action: "fortune_spin", cost_stars: 10, prize: prize.id });
+        wheelSpinning = false;
+        spinWheelBtn.disabled = false;
+      }, 4250);
+    });
+
+    // 1B. ОБЫЧНЫЙ КЕЙС (стоимость 15 звёзд)
+    // 45% -> 30 КоинТэг
+    // 30% -> 50 КоинТэг
+    // 24.9% -> Мишка
+    // 0.1% -> 500 КоинТэг
+    const caseDrops = [
+      { id: "coins_30", label: "30 КоинТэг", short: "30 коинов", emoji: "🪙", coins: 30, chance: 45 },
+      { id: "coins_50", label: "50 КоинТэг", short: "50 коинов", emoji: "🪙", coins: 50, chance: 30 },
+      { id: "bear", label: "🧸 Мишка", short: "Мишка", emoji: "🧸", coins: 0, chance: 24.9 },
+      { id: "coins_500", label: "500 КоинТэг", short: "500 коинов", emoji: "💎", coins: 500, chance: 0.1 },
+    ];
+
+    const caseTrack = document.getElementById("caseTrack");
+    const openCaseBtn = document.getElementById("openCaseBtn");
+    const caseResultBanner = document.getElementById("caseResultBanner");
+    const caseBoxIcon = document.getElementById("caseBoxIcon");
+    const caseStatusText = document.getElementById("caseStatusText");
+
+    const TILE_WIDTH = 82;
+    const TILE_GAP = 10;
+    const STEP = TILE_WIDTH + TILE_GAP;
+    const TOTAL_TILES = 48;
+    const WIN_INDEX = 38;
+    let caseOpening = false;
+
+    function buildCaseStrip(winningDrop) {
+      caseTrack.style.transition = "none";
+      caseTrack.style.transform = "translateX(0px)";
+      caseTrack.innerHTML = "";
+
+      for (let i = 0; i < TOTAL_TILES; i++) {
+        const drop = i === WIN_INDEX ? winningDrop : pickWeighted(caseDrops);
+        const tile = document.createElement("div");
+        tile.className = "strip-tile";
+        tile.dataset.index = String(i);
+        tile.innerHTML = `
+          <div class="strip-ico">${drop.emoji}</div>
+          <div class="strip-txt">${drop.short}</div>
+        `;
+        caseTrack.appendChild(tile);
+      }
+    }
+
+    buildCaseStrip(caseDrops[0]);
+
+    openCaseBtn.addEventListener("click", () => {
+      if (caseOpening) return;
+      caseOpening = true;
+      openCaseBtn.disabled = true;
+      caseResultBanner.classList.remove("show");
+      caseBoxIcon.classList.add("pop");
+      caseStatusText.textContent = "Крутится лента над коробкой...";
+
+      const prize = pickWeighted(caseDrops);
+      buildCaseStrip(prize);
+
+      const trackWrapWidth = caseTrack.parentElement.clientWidth || 380;
+      const tileCenter = 12 + WIN_INDEX * STEP + TILE_WIDTH / 2;
+      const jitter = Math.floor((Math.random() - 0.5) * 26);
+      const targetTranslate = Math.max(0, tileCenter - trackWrapWidth / 2 + jitter);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          caseTrack.style.transition = "transform 3.8s cubic-bezier(0.12, 0.86, 0.2, 1)";
+          caseTrack.style.transform = `translateX(-${targetTranslate}px)`;
+        });
       });
 
-      listEl.appendChild(card);
+      setTimeout(() => {
+        const winTile = caseTrack.querySelector(`.strip-tile[data-index="${WIN_INDEX}"]`);
+        if (winTile) winTile.classList.add("win");
+
+        if (prize.coins > 0) {
+          coins += prize.coins;
+          renderBalance();
+          renderShopItems();
+        }
+
+        caseBoxIcon.classList.remove("pop");
+        caseStatusText.textContent = "Дроп зафиксирован!";
+        caseResultBanner.textContent = `🎁 Из кейса выпало: ${prize.label}!`;
+        caseResultBanner.classList.add("show");
+        notifyBot({ action: "case_open", cost_stars: 15, prize: prize.id });
+
+        caseOpening = false;
+        openCaseBtn.disabled = false;
+      }, 3880);
+    });
+
+    // 2. МАГАЗИН ПОДАРКОВ
+    const listEl = document.getElementById("itemsList");
+
+    function renderShopItems() {
+      listEl.innerHTML = "";
+      items.forEach((item) => {
+        const itemCoins = Number(item.coins) || (Number(item.stars) || 0) * rate;
+        const itemStars = Number(item.stars) || Math.round(itemCoins / rate);
+        const enoughCoins = coins >= itemCoins;
+        const canBuy = enoughCoins && withdrawUnlocked;
+
+        let badgeText = "Доступно к выводу";
+        if (!withdrawUnlocked) {
+          badgeText = "Закрыто (нужно 3 друга или PREMIUM)";
+        } else if (!enoughCoins) {
+          badgeText = `Не хватает ${(itemCoins - coins).toLocaleString("ru-RU")}`;
+        }
+
+        const card = document.createElement("div");
+        card.className = "gift-card";
+        card.innerHTML = `
+          <div class="gift-main">
+            <div class="gift-thumb">${item.emoji || "🎁"}</div>
+            <div class="gift-info">
+              <div class="gift-name">${item.name}</div>
+              <div class="gift-price">${itemCoins.toLocaleString("ru-RU")} КоинТэг</div>
+              <div class="gift-stars">Эквивалент: ${itemStars} ★</div>
+            </div>
+          </div>
+          <div class="gift-footer">
+            <span class="status-badge ${canBuy ? "ready" : ""}">
+              ${badgeText}
+            </span>
+            <button class="buy-btn" ${canBuy ? "" : "disabled"} data-id="${item.id}" type="button">
+              Вывести
+            </button>
+          </div>
+        `;
+
+        const btn = card.querySelector(".buy-btn");
+        btn.addEventListener("click", () => {
+          if (!canBuy) return;
+
+          btn.disabled = true;
+          btn.textContent = "Отправка...";
+
+          const deepLink = `https://t.me/${botUsername}?start=shop_${encodeURIComponent(item.id)}`;
+          const payload = JSON.stringify({ item_id: item.id });
+
+          try {
+            if (tg && typeof tg.openTelegramLink === "function") {
+              tg.openTelegramLink(deepLink);
+              if (typeof tg.close === "function") {
+                setTimeout(() => tg.close(), 150);
+              }
+              return;
+            }
+
+            if (tg && typeof tg.sendData === "function") {
+              tg.sendData(payload);
+              return;
+            }
+
+            window.location.href = deepLink;
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = "Вывести";
+            if (tg && typeof tg.showAlert === "function") {
+              tg.showAlert("Не удалось отправить заявку. Попробуй ещё раз.");
+            } else {
+              alert("Не удалось отправить заявку.");
+            }
+          }
+        });
+
+        listEl.appendChild(card);
+      });
+    }
+
+    renderShopItems();
+
+    // 3. ПРОМОКОДЫ (единственный активный: SUPER -> +10 КоинТэг)
+    const promoInput = document.getElementById("promoInput");
+    const applyPromoBtn = document.getElementById("applyPromoBtn");
+    const promoMessage = document.getElementById("promoMessage");
+    const usedPromos = new Set();
+
+    function showPromoMsg(text, isOk) {
+      promoMessage.textContent = text;
+      promoMessage.className = `promo-msg show ${isOk ? "ok" : "err"}`;
+    }
+
+    applyPromoBtn.addEventListener("click", () => {
+      const code = (promoInput.value || "").trim().toUpperCase();
+      if (!code) {
+        showPromoMsg("Введите промокод.", false);
+        return;
+      }
+
+      if (code === "SUPER") {
+        if (usedPromos.has("SUPER")) {
+          showPromoMsg("Промокод SUPER уже активирован.", false);
+          return;
+        }
+        usedPromos.add("SUPER");
+        coins += 10;
+        renderBalance();
+        renderShopItems();
+        promoInput.value = "";
+        showPromoMsg("✅ Промокод SUPER активирован! Начислено +10 КоинТэг.", true);
+        notifyBot({ action: "promo_redeem", code: "SUPER", reward_coins: 10 });
+      } else {
+        showPromoMsg("❌ Неверный или неактивный промокод.", false);
+      }
+    });
+
+    promoInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        applyPromoBtn.click();
+      }
     });
   </script>
 </body>
