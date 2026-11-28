@@ -149,28 +149,56 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 12px;
     }
 
     .brand-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       letter-spacing: 0.6px;
       color: #f3e8ff;
       text-shadow: 0 0 12px rgba(192, 132, 252, 0.65);
     }
 
+    .brand-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .rate-pill {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #f5d0fe;
       background: rgba(88, 28, 135, 0.55);
       border: 1px solid var(--neon-purple-bright);
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
       white-space: nowrap;
       box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);
+    }
+
+    .sound-toggle-btn {
+      background: var(--gray-card-2);
+      border: 1px solid var(--gray-border);
+      color: #f3e8ff;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .sound-toggle-btn.active {
+      border-color: var(--neon-purple-bright);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.45);
+    }
+
+    .sound-toggle-btn.muted {
+      opacity: 0.55;
     }
 
     .balance-box {
@@ -888,7 +916,10 @@
     <div class="topbar">
       <div class="brand-row">
         <div class="brand-title">COINTAG MINI APP</div>
-        <div class="rate-pill" id="rateLabel">1 ★ = 25 CoinTag</div>
+        <div class="brand-right">
+          <button class="sound-toggle-btn active" id="soundToggleBtn" type="button" title="Звук и тихий фон">🔊</button>
+          <div class="rate-pill" id="rateLabel">1 ★ = 25 CoinTag</div>
+        </div>
       </div>
       <div class="balance-box">
         <div>
@@ -1239,6 +1270,241 @@
       } catch (e) {}
     }
 
+    /* ================= ЗВУКОВОЙ ДВИЖОК (Web Audio API) ================= */
+    const SoundEngine = (() => {
+      const STORAGE_KEY = "cointag_sound_enabled";
+      let enabled = true;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === "0") enabled = false;
+      } catch (e) {}
+
+      let ctx = null;
+      let ambientStarted = false;
+      let ambientMaster = null;
+
+      function ensureContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!ctx) {
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function startQuietAmbient() {
+        if (!enabled || ambientStarted) return;
+        const c = ensureContext();
+        if (!c) return;
+
+        try {
+          // Очень тихий, почти неслышный эмбиент-пад на грани восприятия
+          ambientMaster = c.createGain();
+          ambientMaster.gain.setValueAtTime(0.0001, c.currentTime);
+          ambientMaster.gain.linearRampToValueAtTime(0.007, c.currentTime + 2.2);
+
+          const filter = c.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(240, c.currentTime);
+
+          const osc1 = c.createOscillator();
+          osc1.type = "sine";
+          osc1.frequency.setValueAtTime(110, c.currentTime); // A2
+
+          const osc2 = c.createOscillator();
+          osc2.type = "triangle";
+          osc2.frequency.setValueAtTime(164.81, c.currentTime); // E3
+
+          const lfo = c.createOscillator();
+          lfo.type = "sine";
+          lfo.frequency.setValueAtTime(0.08, c.currentTime);
+          const lfoGain = c.createGain();
+          lfoGain.gain.setValueAtTime(28, c.currentTime);
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(ambientMaster);
+          ambientMaster.connect(c.destination);
+
+          osc1.start();
+          osc2.start();
+          lfo.start();
+          ambientStarted = true;
+        } catch (e) {}
+      }
+
+      function setAmbientGain(on) {
+        if (!ctx || !ambientMaster) return;
+        try {
+          const now = ctx.currentTime;
+          ambientMaster.gain.cancelScheduledValues(now);
+          ambientMaster.gain.setTargetAtTime(on ? 0.007 : 0.00001, now, 0.25);
+        } catch (e) {}
+      }
+
+      function unlockAndStartAmbient() {
+        if (!enabled) return;
+        ensureContext();
+        startQuietAmbient();
+        setAmbientGain(true);
+      }
+
+      function isEnabled() {
+        return enabled;
+      }
+
+      function setEnabled(val) {
+        enabled = Boolean(val);
+        try {
+          localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0");
+        } catch (e) {}
+        if (enabled) {
+          unlockAndStartAmbient();
+        } else {
+          setAmbientGain(false);
+        }
+      }
+
+      function playTick(pitchMult = 1, vol = 0.045) {
+        if (!enabled) return;
+        const c = ensureContext();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(640 * pitchMult, now);
+          osc.frequency.exponentialRampToValueAtTime(220 * pitchMult, now + 0.032);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        } catch (e) {}
+      }
+
+      function playCaseOpen() {
+        if (!enabled) return;
+        const c = ensureContext();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.06, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } catch (e) {}
+      }
+
+      function playWin(rare = false) {
+        if (!enabled) return;
+        const c = ensureContext();
+        if (!c) return;
+        try {
+          const notes = rare ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+          const now = c.currentTime;
+          notes.forEach((freq, idx) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            const start = now + idx * 0.075;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, start);
+
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(0.075, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
+
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(start);
+            osc.stop(start + 0.26);
+          });
+        } catch (e) {}
+      }
+
+      function playError() {
+        if (!enabled) return;
+        const c = ensureContext();
+        if (!c) return;
+        try {
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(125, now + 0.18);
+
+          const filter = c.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(520, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.055, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } catch (e) {}
+      }
+
+      return {
+        unlockAndStartAmbient,
+        isEnabled,
+        setEnabled,
+        playTick,
+        playCaseOpen,
+        playWin,
+        playError,
+      };
+    })();
+
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    function syncSoundButtonUI() {
+      const on = SoundEngine.isEnabled();
+      soundToggleBtn.textContent = on ? "🔊" : "🔇";
+      soundToggleBtn.classList.toggle("active", on);
+      soundToggleBtn.classList.toggle("muted", !on);
+    }
+    syncSoundButtonUI();
+
+    soundToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const next = !SoundEngine.isEnabled();
+      SoundEngine.setEnabled(next);
+      syncSoundButtonUI();
+      if (next) SoundEngine.playTick(1.15, 0.05);
+    });
+
+    ["pointerdown", "touchstart", "click", "keydown"].forEach((evName) => {
+      window.addEventListener(evName, () => {
+        SoundEngine.unlockAndStartAmbient();
+      }, { passive: true });
+    });
+
+    /* ================= ИНТЕРФЕЙС И НАВИГАЦИЯ ================= */
     const toastBanner = document.getElementById("toastBanner");
     let toastTimer = null;
     function showCoinToast(amount) {
@@ -1343,25 +1609,67 @@
       bearClaimSent = false;
       bearModalClaimBtn.disabled = false;
       bearModalBackdrop.classList.add("show");
+      SoundEngine.playWin(true);
     }
 
     bearModalClaimBtn.addEventListener("click", () => {
       if (bearClaimSent) return;
       bearClaimSent = true;
       bearModalClaimBtn.disabled = true;
+      SoundEngine.playWin(false);
       claimBearAndClose(activeBearPayload.source, activeBearPayload.token);
     });
 
     const tabButtons = document.querySelectorAll(".tab-btn");
     const panels = document.querySelectorAll(".section-panel");
+
+    function activateTab(targetTab, playClickSound = false) {
+      const normalized = (targetTab || "").toLowerCase();
+      let resolvedTab = "case_fortune";
+      if (normalized === "shop" || normalized === "store") {
+        resolvedTab = "shop";
+      } else if (normalized === "promo" || normalized === "promos" || normalized === "promocode") {
+        resolvedTab = "promo";
+      } else if (normalized === "event" || normalized === "ny") {
+        resolvedTab = "event";
+      } else if (
+        normalized === "case_fortune" ||
+        normalized === "slots" ||
+        normalized === "cases" ||
+        normalized === "case" ||
+        normalized === "wheel" ||
+        normalized === "fortune"
+      ) {
+        resolvedTab = "case_fortune";
+      }
+
+      tabButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === resolvedTab));
+      panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${resolvedTab}`));
+      if (playClickSound) {
+        SoundEngine.playTick(1.05, 0.04);
+      }
+    }
+
     tabButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
-        const targetTab = btn.dataset.tab;
-        tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
-        panels.forEach((p) => p.classList.toggle("active", p.id === `panel-${targetTab}`));
+        activateTab(btn.dataset.tab, true);
       });
     });
 
+    // Автооткрытие нужной вкладки из параметров URL или hash
+    const rawHash = (window.location.hash || "").replace(/^#/, "").trim();
+    const initialTabParam =
+      params.get("tab") ||
+      params.get("screen") ||
+      params.get("page") ||
+      params.get("section") ||
+      (tg && tg.initDataUnsafe ? tg.initDataUnsafe.start_param : "") ||
+      rawHash;
+    if (initialTabParam) {
+      activateTab(initialTabParam, false);
+    }
+
+    /* ================= КОЛЕСО ФОРТУНЫ ================= */
     function pickWeighted(list) {
       const r = Math.random() * 100;
       let acc = 0;
@@ -1405,6 +1713,7 @@
 
     buySpinBtn.addEventListener("click", () => {
       if (wheelSpinning || isAdminUser) return;
+      SoundEngine.playTick(1.2, 0.05);
       const deepLink = `https://t.me/${botUsername}?start=buy_fortune`;
       if (tg && typeof tg.openTelegramLink === "function") {
         tg.openTelegramLink(deepLink);
@@ -1413,14 +1722,40 @@
       }
     });
 
+    function runWheelTickSequence(durationMs) {
+      const startTime = performance.now();
+      let lastBucket = -1;
+
+      function step(now) {
+        const elapsed = now - startTime;
+        if (elapsed >= durationMs || !wheelSpinning) return;
+        const progress = elapsed / durationMs;
+        // Плавное замедление тиков к концу вращения
+        const eased = 1 - Math.pow(1 - progress, 2.2);
+        const bucket = Math.floor(eased * 42);
+        if (bucket > lastBucket) {
+          lastBucket = bucket;
+          const pitch = 0.85 + (1 - progress) * 0.45;
+          SoundEngine.playTick(pitch, 0.045);
+        }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
     openSpinBtn.addEventListener("click", () => {
-      if (wheelSpinning || (!isAdminUser && availableSpins <= 0)) return;
+      if (wheelSpinning || (!isAdminUser && availableSpins <= 0)) {
+        SoundEngine.playError();
+        return;
+      }
       wheelSpinning = true;
       if (!isAdminUser) {
         availableSpins = Math.max(0, availableSpins - 1);
       }
       updateSpinButtons();
       wheelPrizeBox.classList.remove("show");
+      SoundEngine.playCaseOpen();
+      runWheelTickSequence(4150);
 
       const prize = pickWeighted(fortuneSectors);
       const margin = 12;
@@ -1451,6 +1786,7 @@
           renderBalance();
           renderShopItems();
           showCoinToast(reward);
+          SoundEngine.playWin(reward >= 50);
           wheelPrizeSticker.textContent = "🪙";
           wheelPrizeText.textContent = `Получено: ${reward} CoinTag`;
           wheelPrizeBox.classList.add("show");
@@ -1461,6 +1797,7 @@
       }, 4250);
     });
 
+    /* ================= ОБЫЧНЫЙ КЕЙС ================= */
     const caseDrops = [
       { id: "coins_30", label: "30 CoinTag", short: "30 CoinTag", emoji: "🪙", coins: 30, isBear: false, chance: 60 },
       { id: "coins_50", label: "50 CoinTag", short: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 25 },
@@ -1520,6 +1857,7 @@
 
     buyCaseBtn.addEventListener("click", () => {
       if (caseOpening || isAdminUser) return;
+      SoundEngine.playTick(1.2, 0.05);
       const deepLink = `https://t.me/${botUsername}?start=buy_case`;
       if (tg && typeof tg.openTelegramLink === "function") {
         tg.openTelegramLink(deepLink);
@@ -1528,8 +1866,31 @@
       }
     });
 
+    function runCaseTickSequence(durationMs) {
+      const startTime = performance.now();
+      let lastTileStep = -1;
+
+      function step(now) {
+        const elapsed = now - startTime;
+        if (elapsed >= durationMs || !caseOpening) return;
+        const progress = elapsed / durationMs;
+        const eased = 1 - Math.pow(1 - progress, 2.5);
+        const currentTileStep = Math.floor(eased * WIN_INDEX);
+        if (currentTileStep > lastTileStep) {
+          lastTileStep = currentTileStep;
+          const pitch = 0.9 + (1 - progress) * 0.4;
+          SoundEngine.playTick(pitch, 0.045);
+        }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
     openCaseBtn.addEventListener("click", () => {
-      if (caseOpening || (!isAdminUser && availableCases <= 0)) return;
+      if (caseOpening || (!isAdminUser && availableCases <= 0)) {
+        SoundEngine.playError();
+        return;
+      }
       caseOpening = true;
       if (!isAdminUser) {
         availableCases = Math.max(0, availableCases - 1);
@@ -1538,6 +1899,8 @@
       casePrizeBox.classList.remove("show");
 
       caseSuitcaseStage.classList.add("is-open");
+      SoundEngine.playCaseOpen();
+      runCaseTickSequence(3750);
 
       const prize = pickWeighted(caseDrops);
       buildCaseStrip(prize);
@@ -1574,6 +1937,7 @@
           renderBalance();
           renderShopItems();
           showCoinToast(reward);
+          SoundEngine.playWin(reward >= 500);
           casePrizeSticker.textContent = prize.emoji;
           casePrizeText.textContent = `Получено: ${reward} CoinTag`;
           casePrizeBox.classList.add("show");
@@ -1585,6 +1949,7 @@
       }, 3880);
     });
 
+    /* ================= МАГАЗИН ПОДАРКОВ ================= */
     const listEl = document.getElementById("itemsList");
 
     function renderShopItems() {
@@ -1625,7 +1990,11 @@
 
         const btn = card.querySelector(".buy-btn");
         btn.addEventListener("click", () => {
-          if (!canBuy) return;
+          if (!canBuy) {
+            SoundEngine.playError();
+            return;
+          }
+          SoundEngine.playWin(true);
           btn.disabled = true;
           btn.textContent = "Отправка...";
           notifyBackendWithoutClosing("shop_withdraw", { item_id: item.id });
@@ -1637,6 +2006,7 @@
 
     renderShopItems();
 
+    /* ================= ПРОМОКОДЫ ================= */
     const promoInput = document.getElementById("promoInput");
     const applyPromoBtn = document.getElementById("applyPromoBtn");
     const promoMessage = document.getElementById("promoMessage");
@@ -1695,12 +2065,14 @@
     applyPromoBtn.addEventListener("click", () => {
       const code = (promoInput.value || "").trim().toUpperCase();
       if (!code) {
+        SoundEngine.playError();
         showPromoMsg("Введите промокод.", false);
         return;
       }
 
       if (code === "SUPER") {
         if (usedPromos.has("SUPER")) {
+          SoundEngine.playError();
           showPromoMsg("Промокод SUPER уже активирован.", false);
           return;
         }
@@ -1710,10 +2082,12 @@
         renderBalance();
         renderShopItems();
         showCoinToast(10);
+        SoundEngine.playWin(false);
         promoInput.value = "";
         showPromoMsg("✅ Промокод SUPER активирован! Начислено +10 CoinTag.", true);
         notifyBackendWithoutClosing("claim_promo", { code: "SUPER", amount: 10 });
       } else {
+        SoundEngine.playError();
         showPromoMsg("❌ Неверный или неактивный промокод.", false);
       }
     });
