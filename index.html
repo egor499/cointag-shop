@@ -82,8 +82,8 @@
       position: fixed;
       inset: 0;
       z-index: 2000;
-      background: rgba(5, 6, 10, 0.82);
-      backdrop-filter: blur(4px);
+      background: rgba(5, 6, 10, 0.84);
+      backdrop-filter: blur(5px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -110,8 +110,16 @@
       font-size: 18px;
       font-weight: 900;
       color: #ffffff;
-      margin-bottom: 18px;
+      margin-bottom: 10px;
       line-height: 1.35;
+    }
+
+    .bear-modal-subtitle {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.45;
     }
 
     .bear-claim-btn {
@@ -133,6 +141,28 @@
     }
 
     .bear-claim-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .withdraw-ok-btn {
+      width: 100%;
+      border: 1px solid var(--neon-purple-bright);
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--neon-purple-dark), var(--neon-purple));
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: var(--neon-glow);
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .withdraw-ok-btn:hover {
+      box-shadow: var(--neon-glow-strong);
+    }
+
+    .withdraw-ok-btn:active {
       transform: scale(0.97);
     }
 
@@ -903,6 +933,16 @@
 <body>
   <div class="toast-banner" id="toastBanner"></div>
 
+  <div class="bear-modal-backdrop" id="withdrawModalBackdrop" aria-modal="true" role="dialog">
+    <div class="bear-modal-card">
+      <div class="bear-modal-title">Подарок успешно выведен</div>
+      <div class="bear-modal-subtitle">подождите пока я увижу это и отправлю вам подарок</div>
+      <button class="withdraw-ok-btn" id="withdrawModalOkBtn" type="button">
+        ОК
+      </button>
+    </div>
+  </div>
+
   <div class="bear-modal-backdrop" id="bearModalBackdrop" aria-modal="true" role="dialog">
     <div class="bear-modal-card">
       <div class="bear-modal-title">Вы получили: 🧸 Мишку</div>
@@ -1335,10 +1375,10 @@
         osc.frequency.setValueAtTime(freq, now);
 
         filter.type = "lowpass";
-        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.setValueAtTime(1350, now);
 
         env.gain.setValueAtTime(0.0001, now);
-        env.gain.linearRampToValueAtTime(peakGain, now + 0.06);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.05);
         env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
         osc.connect(filter);
@@ -1349,27 +1389,26 @@
         osc.stop(now + duration + 0.05);
       }
 
+      function playStep() {
+        if (!musicStarted || !ctx || !enabled) return;
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+          return;
+        }
+        const note = musicSequence[stepIndex % musicSequence.length];
+        if (note.bass) triggerMusicNote(ctx, note.bass, 1.6, "sine", 0.65);
+        if (note.pad)  triggerMusicNote(ctx, note.pad,  1.6, "triangle", 0.42);
+        if (note.arp)  triggerMusicNote(ctx, note.arp,  0.65, "sine", 0.5);
+        stepIndex += 1;
+      }
+
       function startLoop(c) {
         if (musicStarted) return;
         musicGain = c.createGain();
-        musicGain.gain.setValueAtTime(enabled ? 0.085 : 0.00001, c.currentTime);
+        musicGain.gain.setValueAtTime(enabled ? 0.13 : 0.00001, c.currentTime);
         musicGain.connect(c.destination);
 
         musicStarted = true;
-        const playStep = () => {
-          if (!musicStarted || !ctx) return;
-          if (!enabled) return;
-          if (ctx.state === "suspended") {
-            ctx.resume().catch(() => {});
-            return;
-          }
-          const note = musicSequence[stepIndex % musicSequence.length];
-          if (note.bass) triggerMusicNote(ctx, note.bass, 1.6, "sine", 0.55);
-          if (note.pad)  triggerMusicNote(ctx, note.pad,  1.6, "triangle", 0.35);
-          if (note.arp)  triggerMusicNote(ctx, note.arp,  0.6, "sine", 0.42);
-          stepIndex += 1;
-        };
-
         playStep();
         musicTimer = setInterval(playStep, 430);
       }
@@ -1378,7 +1417,7 @@
         if (!ctx || !musicGain) return;
         const now = ctx.currentTime;
         musicGain.gain.cancelScheduledValues(now);
-        musicGain.gain.setTargetAtTime(on ? 0.085 : 0.00001, now, 0.15);
+        musicGain.gain.setTargetAtTime(on ? 0.13 : 0.00001, now, 0.12);
       }
 
       async function unlockAndStartMusic() {
@@ -1389,6 +1428,7 @@
           startLoop(c);
         } else {
           setMusicGain(true);
+          if (c.state === "running") playStep();
         }
       }
 
@@ -1573,46 +1613,37 @@
     }
 
     function notifyBackendWithoutClosing(actionType, payloadObj) {
-      if (claimApiUrl) {
-        try {
-          fetch(claimApiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              user_id: resolvedUserId,
-              action: actionType,
-              ...payloadObj,
-            }),
-          }).catch(() => {});
-        } catch (e) {}
-      }
-      if (tg && typeof tg.sendData === "function") {
-        try {
-          tg.sendData(JSON.stringify({
+      if (!claimApiUrl) return;
+      try {
+        fetch(claimApiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
             user_id: resolvedUserId,
             action: actionType,
             ...payloadObj,
-          }));
-        } catch (e) {}
-      }
+          }),
+        }).catch(() => {});
+      } catch (e) {}
     }
+
+    /* ================= МОДАЛКА ВЫВОДА ПОДАРКА ================= */
+    const withdrawModalBackdrop = document.getElementById("withdrawModalBackdrop");
+    const withdrawModalOkBtn = document.getElementById("withdrawModalOkBtn");
+
+    function openWithdrawModal() {
+      withdrawModalBackdrop.classList.add("show");
+      SoundEngine.playWin(true);
+    }
+
+    withdrawModalOkBtn.addEventListener("click", () => {
+      withdrawModalBackdrop.classList.remove("show");
+      SoundEngine.playTick(1.1, 0.04);
+    });
 
     function claimBearAndClose(sourceType, token) {
       const deepLink = `https://t.me/${botUsername}?start=${encodeURIComponent(`claimbear_${sourceType}_${token}`)}`;
-      if (claimApiUrl) {
-        try {
-          fetch(claimApiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              user_id: resolvedUserId,
-              action: "claim_bear",
-              source: sourceType,
-              token,
-            }),
-          }).catch(() => {});
-        } catch (e) {}
-      }
+      notifyBackendWithoutClosing("claim_bear", { source: sourceType, token });
       try {
         if (tg && typeof tg.openTelegramLink === "function") {
           tg.openTelegramLink(deepLink);
@@ -2022,10 +2053,17 @@
             SoundEngine.playError();
             return;
           }
-          SoundEngine.playWin(true);
-          btn.disabled = true;
-          btn.textContent = "Отправка...";
-          notifyBackendWithoutClosing("shop_withdraw", { item_id: item.id });
+          if (!isAdminUser) {
+            coins = Math.max(0, coins - itemCoins);
+            renderBalance();
+            renderShopItems();
+          }
+          notifyBackendWithoutClosing("shop_withdraw", {
+            item_id: item.id,
+            name: item.name,
+            coins: itemCoins,
+          });
+          openWithdrawModal();
         });
 
         listEl.appendChild(card);
