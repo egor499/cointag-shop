@@ -7,22 +7,25 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg-sky-top: #38bdf8;
-      --bg-sky-mid: #0ea5e9;
-      --bg-sky-bot: #0284c7;
-      --surface: rgba(10, 25, 47, 0.78);
-      --surface-strong: rgba(8, 20, 38, 0.9);
-      --surface-soft: rgba(255, 255, 255, 0.16);
-      --border: rgba(255, 255, 255, 0.28);
-      --border-strong: rgba(255, 255, 255, 0.48);
-      --text-main: #ffffff;
-      --text-muted: #e0f2fe;
-      --accent: #fef08a;
-      --accent-dark: #082f49;
-      --success-bg: #dcfce7;
-      --success-text: #14532d;
-      --danger-bg: #fee2e2;
-      --danger-text: #7f1d1d;
+      --bg-blue-1: #1d4ed8;
+      --bg-blue-2: #2563eb;
+      --bg-blue-3: #1e3a8a;
+
+      --gray-card: #1e1f26;
+      --gray-card-2: #262832;
+      --gray-soft: #2e303d;
+      --gray-border: #3a3d4e;
+
+      --purple: #8b5cf6;
+      --purple-bright: #a855f7;
+      --purple-soft: rgba(139, 92, 246, 0.22);
+      --purple-border: rgba(168, 85, 247, 0.65);
+
+      --text-main: #f5f5fa;
+      --text-muted: #b8bcd0;
+      --gold: #facc15;
+      --green-btn: #16a34a;
+      --green-btn-hover: #15803d;
     }
 
     * {
@@ -35,13 +38,13 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background:
-        radial-gradient(circle at 20% 5%, rgba(255, 255, 255, 0.35), transparent 45%),
-        radial-gradient(circle at 85% 15%, rgba(186, 230, 253, 0.4), transparent 50%),
-        linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-mid) 52%, var(--bg-sky-bot) 100%);
+        radial-gradient(circle at 20% 0%, rgba(139, 92, 246, 0.28), transparent 48%),
+        radial-gradient(circle at 85% 15%, rgba(96, 165, 250, 0.25), transparent 50%),
+        linear-gradient(180deg, var(--bg-blue-2) 0%, var(--bg-blue-1) 48%, var(--bg-blue-3) 100%);
       background-attachment: fixed;
       color: var(--text-main);
       min-height: 100vh;
-      padding: 16px 14px 34px;
+      padding: 16px 14px 36px;
     }
 
     .container {
@@ -49,14 +52,39 @@
       margin: 0 auto;
     }
 
+    /* Плашка получения CoinTag на экран */
+    .toast-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-90px);
+      z-index: 999;
+      background: var(--gray-card);
+      border: 2px solid var(--purple-bright);
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 15px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      transition: transform 0.28s ease;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
     .topbar {
-      background: var(--surface);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
+      background: var(--gray-card);
+      border: 1px solid var(--gray-border);
       border-radius: 20px;
       padding: 15px;
       margin-bottom: 12px;
-      box-shadow: 0 12px 28px rgba(2, 62, 115, 0.35);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.45);
     }
 
     .brand-row {
@@ -76,10 +104,10 @@
 
     .rate-pill {
       font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      font-weight: 700;
+      color: #e9d5ff;
+      background: var(--purple-soft);
+      border: 1px solid var(--purple-border);
       padding: 5px 10px;
       border-radius: 999px;
       white-space: nowrap;
@@ -89,8 +117,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--surface-strong);
-      border: 1px solid var(--border);
+      background: var(--gray-card-2);
+      border: 1px solid var(--gray-border);
       border-radius: 15px;
       padding: 12px 14px;
     }
@@ -104,15 +132,15 @@
     .balance-value {
       font-size: 20px;
       font-weight: 800;
-      color: var(--accent);
+      color: #c084fc;
     }
 
     .user-chip {
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       color: #ffffff;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      background: var(--gray-soft);
+      border: 1px solid var(--gray-border);
       padding: 6px 10px;
       border-radius: 10px;
       max-width: 145px;
@@ -125,17 +153,17 @@
       margin-top: 10px;
       padding: 10px 12px;
       border-radius: 13px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      background: var(--gray-soft);
+      border: 1px solid var(--gray-border);
       font-size: 12px;
       line-height: 1.45;
       color: var(--text-muted);
     }
 
     .access-banner.unlocked {
-      border-color: rgba(134, 239, 172, 0.65);
-      color: #ecfdf5;
-      background: rgba(20, 83, 45, 0.45);
+      border-color: var(--purple-bright);
+      color: #f3e8ff;
+      background: var(--purple-soft);
     }
 
     /* Навигация по 4 разделам */
@@ -147,13 +175,12 @@
     }
 
     .tab-btn {
-      background: var(--surface);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
+      background: var(--gray-card);
+      border: 1px solid var(--gray-border);
       color: var(--text-muted);
       border-radius: 14px;
       padding: 10px 6px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -173,15 +200,15 @@
     }
 
     .tab-btn.active {
-      background: #ffffff;
-      color: var(--accent-dark);
-      border-color: #ffffff;
-      box-shadow: 0 8px 20px rgba(3, 105, 161, 0.35);
+      background: var(--purple);
+      color: #ffffff;
+      border-color: var(--purple-bright);
+      box-shadow: 0 8px 18px rgba(139, 92, 246, 0.4);
     }
 
     .section-panel {
       display: none;
-      animation: fadeIn 0.22s ease;
+      animation: fadeIn 0.2s ease;
     }
 
     .section-panel.active {
@@ -194,13 +221,12 @@
     }
 
     .card {
-      background: var(--surface);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
+      background: var(--gray-card);
+      border: 1px solid var(--gray-border);
       border-radius: 20px;
       padding: 16px;
       margin-bottom: 14px;
-      box-shadow: 0 12px 26px rgba(2, 62, 115, 0.28);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.4);
     }
 
     .card-header {
@@ -220,8 +246,9 @@
     .price-tag {
       font-size: 12px;
       font-weight: 800;
-      background: var(--accent);
-      color: var(--accent-dark);
+      background: var(--purple);
+      color: #ffffff;
+      border: 1px solid var(--purple-bright);
       padding: 5px 10px;
       border-radius: 999px;
       white-space: nowrap;
@@ -237,9 +264,9 @@
     /* 1. Колесо фортуны */
     .wheel-stage {
       position: relative;
-      width: 248px;
-      height: 248px;
-      margin: 8px auto 16px;
+      width: 256px;
+      height: 256px;
+      margin: 10px auto 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -247,7 +274,7 @@
 
     .wheel-pointer {
       position: absolute;
-      top: -10px;
+      top: -11px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 6;
@@ -255,41 +282,52 @@
       height: 0;
       border-left: 13px solid transparent;
       border-right: 13px solid transparent;
-      border-top: 24px solid #ffffff;
-      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+      border-top: 24px solid var(--purple-bright);
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
     }
 
     /* Сектора:
-       0..180° (50%) = 25 КоинТэг (#38bdf8)
-       180..288° (30%) = 50 КоинТэг (#6366f1)
-       288..360° (20%) = 🧸 Мишка (#f59e0b)
+       0..180° (50%) = 25 CoinTag (#7c3aed)
+       180..288° (30%) = 50 CoinTag (#4f46e5)
+       288..360° (20%) = 🧸 Мишка (#9333ea)
     */
     .fortune-wheel {
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      border: 4px solid #ffffff;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), inset 0 0 18px rgba(255, 255, 255, 0.25);
+      border: 4px solid var(--purple-bright);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.14);
       background: conic-gradient(
-        #38bdf8 0deg 180deg,
-        #6366f1 180deg 288deg,
-        #f59e0b 288deg 360deg
+        #7c3aed 0deg 180deg,
+        #4f46e5 180deg 288deg,
+        #a855f7 288deg 360deg
       );
       position: relative;
+      overflow: hidden;
       transition: transform 4.2s cubic-bezier(0.14, 0.85, 0.22, 1);
     }
 
-    .wheel-label {
+    .wheel-spoke {
       position: absolute;
       left: 50%;
       top: 50%;
-      transform-origin: 0 0;
-      font-size: 12px;
+      width: 96px;
+      height: 24px;
+      margin-top: -12px;
+      transform-origin: 0 50%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 6px;
+      pointer-events: none;
+    }
+
+    .wheel-spoke-text {
+      font-size: 11px;
       font-weight: 800;
       color: #ffffff;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
       white-space: nowrap;
-      pointer-events: none;
     }
 
     .wheel-center {
@@ -297,14 +335,14 @@
       width: 54px;
       height: 54px;
       border-radius: 50%;
-      background: var(--surface-strong);
-      border: 3px solid #ffffff;
+      background: var(--gray-card);
+      border: 3px solid var(--purple-bright);
       z-index: 5;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 20px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
 
     .legend-list {
@@ -318,8 +356,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--surface-strong);
-      border: 1px solid var(--border);
+      background: var(--gray-card-2);
+      border: 1px solid var(--gray-border);
       border-radius: 12px;
       padding: 8px 12px;
       font-size: 13px;
@@ -335,8 +373,8 @@
 
     /* 1. Кейс и бегущая лента */
     .case-box-visual {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(8, 20, 38, 0.72));
-      border: 1px solid var(--border-strong);
+      background: var(--gray-card-2);
+      border: 1px solid var(--gray-border);
       border-radius: 16px;
       padding: 12px;
       text-align: center;
@@ -363,8 +401,8 @@
     .spinner-track-wrap {
       position: relative;
       height: 86px;
-      background: var(--surface-strong);
-      border: 1px solid var(--border-strong);
+      background: var(--gray-card-2);
+      border: 1px solid var(--gray-border);
       border-radius: 16px;
       overflow: hidden;
       margin-bottom: 14px;
@@ -377,8 +415,8 @@
       left: 50%;
       width: 3px;
       transform: translateX(-50%);
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
+      background: var(--purple-bright);
+      box-shadow: 0 0 12px var(--purple-bright);
       z-index: 4;
       pointer-events: none;
     }
@@ -398,8 +436,8 @@
       min-width: 82px;
       height: 66px;
       border-radius: 13px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid var(--border);
+      background: var(--gray-soft);
+      border: 1px solid var(--gray-border);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -410,9 +448,9 @@
     }
 
     .strip-tile.win {
-      border-color: var(--accent);
-      box-shadow: 0 0 14px rgba(254, 240, 138, 0.55);
-      background: rgba(254, 240, 138, 0.2);
+      border-color: var(--purple-bright);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.65);
+      background: var(--purple-soft);
     }
 
     .strip-ico {
@@ -438,8 +476,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--surface-strong);
-      border: 1px solid var(--border);
+      background: var(--gray-card-2);
+      border: 1px solid var(--gray-border);
       border-radius: 12px;
       padding: 9px 12px;
       font-size: 13px;
@@ -447,21 +485,33 @@
 
     .drop-chance {
       font-weight: 800;
-      color: var(--accent);
+      color: #c084fc;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
     }
 
     .action-btn {
       width: 100%;
-      border: none;
+      border: 1px solid var(--purple-bright);
       border-radius: 14px;
       padding: 13px 16px;
       font-size: 14px;
       font-weight: 800;
-      background: #ffffff;
-      color: var(--accent-dark);
+      background: var(--purple);
+      color: #ffffff;
       cursor: pointer;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .action-btn.secondary-gray {
+      background: var(--gray-soft);
+      border-color: var(--purple-border);
+      color: #f3e8ff;
     }
 
     .action-btn:active {
@@ -469,26 +519,59 @@
     }
 
     .action-btn:disabled {
-      opacity: 0.55;
+      opacity: 0.48;
       cursor: not-allowed;
     }
 
-    .win-banner {
+    /* Блок выпавшего приза */
+    .prize-box {
       margin-top: 12px;
-      padding: 11px 13px;
-      border-radius: 13px;
-      background: rgba(20, 83, 45, 0.55);
-      border: 1px solid rgba(134, 239, 172, 0.7);
-      color: #f0fdf4;
-      font-size: 13px;
-      font-weight: 700;
+      padding: 14px;
+      border-radius: 15px;
+      background: var(--gray-card-2);
+      border: 1px solid var(--purple-border);
       text-align: center;
       display: none;
     }
 
-    .win-banner.show {
+    .prize-box.show {
       display: block;
-      animation: fadeIn 0.2s ease;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .prize-sticker {
+      font-size: 38px;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .prize-text {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .claim-green-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      background: var(--green-btn);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .claim-green-btn:hover {
+      background: var(--green-btn-hover);
+    }
+
+    .claim-green-btn:active {
+      transform: scale(0.98);
     }
 
     /* 2. Магазин подарков */
@@ -498,7 +581,7 @@
       letter-spacing: 0.8px;
       font-weight: 800;
       color: #ffffff;
-      text-shadow: 0 1px 6px rgba(2, 62, 115, 0.45);
+      text-shadow: 0 2px 8px rgba(15, 23, 42, 0.55);
       margin: 6px 2px 10px;
     }
 
@@ -509,15 +592,14 @@
     }
 
     .gift-card {
-      background: var(--surface);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
+      background: var(--gray-card);
+      border: 1px solid var(--gray-border);
       border-radius: 18px;
       padding: 15px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 0 10px 22px rgba(2, 62, 115, 0.25);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.38);
     }
 
     .gift-main {
@@ -531,8 +613,8 @@
       height: 62px;
       min-width: 62px;
       border-radius: 16px;
-      background: var(--surface-strong);
-      border: 1px solid var(--border-strong);
+      background: var(--gray-card-2);
+      border: 1px solid var(--purple-border);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -554,7 +636,7 @@
     .gift-price {
       font-size: 14px;
       font-weight: 700;
-      color: var(--accent);
+      color: #c084fc;
     }
 
     .gift-stars {
@@ -569,28 +651,28 @@
       justify-content: space-between;
       gap: 10px;
       padding-top: 10px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--gray-border);
     }
 
     .status-badge {
       font-size: 12px;
       padding: 5px 9px;
       border-radius: 9px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      background: var(--gray-soft);
+      border: 1px solid var(--gray-border);
       color: var(--text-muted);
     }
 
     .status-badge.ready {
-      color: #ecfdf5;
-      border-color: rgba(134, 239, 172, 0.65);
-      background: rgba(20, 83, 45, 0.45);
+      color: #f3e8ff;
+      border-color: var(--purple-bright);
+      background: var(--purple-soft);
     }
 
     .buy-btn {
-      border: none;
-      background: #ffffff;
-      color: var(--accent-dark);
+      border: 1px solid var(--purple-bright);
+      background: var(--purple);
+      color: #ffffff;
       font-weight: 800;
       font-size: 13px;
       padding: 9px 15px;
@@ -604,9 +686,9 @@
     }
 
     .buy-btn:disabled {
-      background: rgba(8, 20, 38, 0.65);
-      color: #93c5fd;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: var(--gray-soft);
+      color: #7c8096;
+      border-color: var(--gray-border);
       cursor: not-allowed;
     }
 
@@ -614,8 +696,8 @@
       margin-top: 14px;
       padding: 12px 14px;
       border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--gray-card);
+      border: 1px solid var(--gray-border);
       font-size: 12px;
       line-height: 1.45;
       color: var(--text-muted);
@@ -630,8 +712,8 @@
 
     .promo-input {
       flex: 1;
-      background: var(--surface-strong);
-      border: 1px solid var(--border-strong);
+      background: var(--gray-card-2);
+      border: 1px solid var(--gray-border);
       border-radius: 13px;
       padding: 12px 14px;
       color: #ffffff;
@@ -641,20 +723,24 @@
       outline: none;
     }
 
+    .promo-input:focus {
+      border-color: var(--purple-bright);
+    }
+
     .promo-input::placeholder {
-      color: #93c5fd;
+      color: #9ca3af;
       text-transform: none;
       font-weight: 500;
     }
 
     .promo-apply-btn {
-      border: none;
+      border: 1px solid var(--purple-bright);
       border-radius: 13px;
       padding: 0 18px;
       font-size: 13px;
       font-weight: 800;
-      background: var(--accent);
-      color: var(--accent-dark);
+      background: var(--purple);
+      color: #ffffff;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -672,13 +758,15 @@
     }
 
     .promo-msg.ok {
-      background: var(--success-bg);
-      color: var(--success-text);
+      background: rgba(22, 163, 74, 0.22);
+      border: 1px solid #22c55e;
+      color: #dcfce7;
     }
 
     .promo-msg.err {
-      background: var(--danger-bg);
-      color: var(--danger-text);
+      background: rgba(220, 38, 38, 0.22);
+      border: 1px solid #ef4444;
+      color: #fee2e2;
     }
 
     /* 4. Ивент */
@@ -687,12 +775,12 @@
       min-height: 360px;
       border-radius: 22px;
       overflow: hidden;
-      border: 2px solid var(--border-strong);
-      box-shadow: 0 14px 32px rgba(2, 62, 115, 0.38);
+      border: 2px solid var(--purple-bright);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.5);
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #0f172a;
+      background: #181920;
     }
 
     .event-bg-svg {
@@ -726,16 +814,18 @@
   </style>
 </head>
 <body>
+  <div class="toast-banner" id="toastBanner"></div>
+
   <div class="container">
     <div class="topbar">
       <div class="brand-row">
         <div class="brand-title">COINTAG MINI APP</div>
-        <div class="rate-pill" id="rateLabel">1 ★ = 25 КоинТэг</div>
+        <div class="rate-pill" id="rateLabel">1 ★ = 25 CoinTag</div>
       </div>
       <div class="balance-box">
         <div>
           <div class="balance-label">Твой баланс</div>
-          <div class="balance-value" id="balanceValue">0 КоинТэг</div>
+          <div class="balance-value" id="balanceValue">0 CoinTag</div>
         </div>
         <div class="user-chip" id="userChip">Гость</div>
       </div>
@@ -771,41 +861,59 @@
           <div class="price-tag">10 ★</div>
         </div>
         <div class="card-desc">
-          Колесо поделено на 3 сектора разного размера. Крути и забирай награду!
+          Купи крутку за 10 ★ и нажми кнопку открытия. Колесо поделено на 3 сектора: большой (50%), средний (30%) и малый (20%).
         </div>
 
         <div class="wheel-stage">
           <div class="wheel-pointer"></div>
           <div class="fortune-wheel" id="fortuneWheel">
             <!-- Центр 50% сектора (0..180 deg) -> 90 deg -->
-            <div class="wheel-label" style="transform: rotate(90deg) translate(62px, -6px);">25 коинов (50%)</div>
+            <div class="wheel-spoke" style="transform: rotate(90deg);">
+              <span class="wheel-spoke-text" style="transform: rotate(-90deg);">25 CoinTag</span>
+            </div>
             <!-- Центр 30% сектора (180..288 deg) -> 234 deg -->
-            <div class="wheel-label" style="transform: rotate(234deg) translate(58px, -6px);">50 коинов (30%)</div>
+            <div class="wheel-spoke" style="transform: rotate(234deg);">
+              <span class="wheel-spoke-text" style="transform: rotate(-234deg);">50 CoinTag</span>
+            </div>
             <!-- Центр 20% сектора (288..360 deg) -> 324 deg -->
-            <div class="wheel-label" style="transform: rotate(324deg) translate(58px, -6px);">🧸 Мишка (20%)</div>
+            <div class="wheel-spoke" style="transform: rotate(324deg);">
+              <span class="wheel-spoke-text" style="transform: rotate(-324deg);">🧸 Мишка</span>
+            </div>
           </div>
           <div class="wheel-center">✨</div>
         </div>
 
         <div class="legend-list">
           <div class="legend-item">
-            <span><i class="dot" style="background:#38bdf8;"></i>Большой сектор — <b>25 КоинТэг</b></span>
+            <span><i class="dot" style="background:#7c3aed;"></i>Большой сектор — <b>25 CoinTag</b></span>
             <span class="drop-chance">50%</span>
           </div>
           <div class="legend-item">
-            <span><i class="dot" style="background:#6366f1;"></i>Средний сектор — <b>50 КоинТэг</b></span>
+            <span><i class="dot" style="background:#4f46e5;"></i>Средний сектор — <b>50 CoinTag</b></span>
             <span class="drop-chance">30%</span>
           </div>
           <div class="legend-item">
-            <span><i class="dot" style="background:#f59e0b;"></i>Малый сектор — <b>🧸 Мишка</b></span>
+            <span><i class="dot" style="background:#a855f7;"></i>Малый сектор — <b>🧸 Мишка</b></span>
             <span class="drop-chance">20%</span>
           </div>
         </div>
 
-        <button class="action-btn" id="spinWheelBtn" type="button">
-          Крутить фортуну за 10 ★
-        </button>
-        <div class="win-banner" id="wheelResultBanner"></div>
+        <div class="btn-row">
+          <button class="action-btn secondary-gray" id="buySpinBtn" type="button">
+            Купить крутку за 10 ★
+          </button>
+          <button class="action-btn" id="openSpinBtn" type="button">
+            Открыть (0)
+          </button>
+        </div>
+
+        <div class="prize-box" id="wheelPrizeBox">
+          <div class="prize-sticker" id="wheelPrizeSticker">🎁</div>
+          <div class="prize-text" id="wheelPrizeText"></div>
+          <button class="claim-green-btn" id="wheelClaimBearBtn" type="button" style="display:none;">
+            Забрать
+          </button>
+        </div>
       </div>
 
       <div class="card">
@@ -814,7 +922,7 @@
           <div class="price-tag">15 ★</div>
         </div>
         <div class="card-desc">
-          Над коробкой прокручивается лента призов и останавливается на твоём дропе.
+          Купи кейс за 15 ★ и нажми кнопку открытия — над коробкой прокрутится лента с призами.
         </div>
 
         <div class="case-box-visual">
@@ -827,19 +935,31 @@
           <div class="spinner-track" id="caseTrack"></div>
         </div>
 
-        <button class="action-btn" id="openCaseBtn" type="button">
-          Открыть кейс за 15 ★
-        </button>
-        <div class="win-banner" id="caseResultBanner"></div>
+        <div class="btn-row">
+          <button class="action-btn secondary-gray" id="buyCaseBtn" type="button">
+            Купить кейс за 15 ★
+          </button>
+          <button class="action-btn" id="openCaseBtn" type="button">
+            Открыть (0)
+          </button>
+        </div>
+
+        <div class="prize-box" id="casePrizeBox">
+          <div class="prize-sticker" id="casePrizeSticker">🎁</div>
+          <div class="prize-text" id="casePrizeText"></div>
+          <button class="claim-green-btn" id="caseClaimBearBtn" type="button" style="display:none;">
+            Забрать
+          </button>
+        </div>
 
         <div class="section-label" style="margin-top:16px;">Возможный дроп из кейса</div>
         <div class="drops-list">
           <div class="drop-row">
-            <span>🪙 <b>30 КоинТэг</b></span>
+            <span>🪙 <b>30 CoinTag</b></span>
             <span class="drop-chance">45%</span>
           </div>
           <div class="drop-row">
-            <span>🪙 <b>50 КоинТэг</b></span>
+            <span>🪙 <b>50 CoinTag</b></span>
             <span class="drop-chance">30%</span>
           </div>
           <div class="drop-row">
@@ -847,7 +967,7 @@
             <span class="drop-chance">24.9%</span>
           </div>
           <div class="drop-row">
-            <span>💎 <b>500 КоинТэг</b></span>
+            <span>💎 <b>500 CoinTag</b></span>
             <span class="drop-chance">0.1%</span>
           </div>
         </div>
@@ -872,7 +992,7 @@
           <div class="price-tag">Бонусы</div>
         </div>
         <div class="card-desc">
-          Введи промокод, чтобы получить бонусные КоинТэг на баланс.
+          Введи промокод, чтобы получить бонусные CoinTag на баланс.
         </div>
 
         <div class="promo-row">
@@ -896,7 +1016,6 @@
     <!-- РАЗДЕЛ 4: ИВЕНТ -->
     <section class="section-panel" id="panel-event">
       <div class="event-stage">
-        <!-- Новогодний арт: Гринч и Дед Мороз на зимнем фоне -->
         <svg class="event-bg-svg" viewBox="0 0 460 380" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="nySky" x1="0" y1="0" x2="0" y2="1">
@@ -907,7 +1026,6 @@
           </defs>
           <rect width="460" height="380" fill="url(#nySky)" />
 
-          <!-- Снежинки / звёзды -->
           <circle cx="55" cy="52" r="3" fill="#ffffff" opacity="0.85" />
           <circle cx="130" cy="36" r="2" fill="#ffffff" opacity="0.7" />
           <circle cx="230" cy="48" r="3.5" fill="#fef08a" opacity="0.9" />
@@ -916,7 +1034,6 @@
           <circle cx="88" cy="110" r="2" fill="#ffffff" opacity="0.65" />
           <circle cx="375" cy="115" r="2" fill="#ffffff" opacity="0.65" />
 
-          <!-- Ёлка по центру -->
           <polygon points="230,75 185,155 275,155" fill="#15803d" />
           <polygon points="230,115 170,210 290,210" fill="#166534" />
           <polygon points="230,160 155,270 305,270" fill="#14532d" />
@@ -927,17 +1044,14 @@
           <circle cx="195" cy="235" r="5" fill="#fef08a" />
           <circle cx="268" cy="245" r="5" fill="#f43f5e" />
 
-          <!-- Сугроб внизу -->
           <ellipse cx="230" cy="345" rx="280" ry="62" fill="#f8fafc" />
 
-          <!-- Гринч (слева) -->
+          <!-- Гринч -->
           <g transform="translate(105, 225)">
             <rect x="-18" y="25" width="36" height="58" rx="14" fill="#4d7c0f" />
             <circle cx="0" cy="4" r="24" fill="#65a30d" />
-            <!-- Шапка Гринча -->
             <path d="M-22,-8 Q0,-34 24,-10 L38,-22 L22,-2 Z" fill="#dc2626" />
             <circle cx="40" cy="-22" r="5" fill="#ffffff" />
-            <!-- Глаза и хитрая ухмылка -->
             <circle cx="-8" cy="2" r="4" fill="#fef08a" />
             <circle cx="9" cy="2" r="4" fill="#fef08a" />
             <circle cx="-8" cy="2" r="1.8" fill="#1a2e05" />
@@ -945,19 +1059,16 @@
             <path d="M-11,13 Q0,21 12,11" stroke="#1a2e05" stroke-width="2.5" fill="none" stroke-linecap="round" />
           </g>
 
-          <!-- Дед Мороз (справа) -->
+          <!-- Дед Мороз -->
           <g transform="translate(355, 222)">
             <rect x="-22" y="24" width="44" height="62" rx="16" fill="#dc2626" />
             <rect x="-22" y="54" width="44" height="8" fill="#1e293b" />
             <rect x="-5" y="53" width="10" height="10" fill="#facc15" />
             <circle cx="0" cy="2" r="22" fill="#fed7aa" />
-            <!-- Борода -->
             <path d="M-20,6 Q0,38 20,6 Q14,26 0,28 Q-14,26 -20,6 Z" fill="#ffffff" />
-            <!-- Шапка Деда Мороза -->
             <path d="M-21,-10 Q0,-36 22,-10 Z" fill="#dc2626" />
             <rect x="-23" y="-13" width="46" height="8" rx="4" fill="#ffffff" />
             <circle cx="23" cy="-10" r="6" fill="#ffffff" />
-            <!-- Глаза и нос -->
             <circle cx="-7" cy="0" r="2.5" fill="#0f172a" />
             <circle cx="7" cy="0" r="2.5" fill="#0f172a" />
             <circle cx="0" cy="5" r="3.5" fill="#fb7185" />
@@ -975,8 +1086,8 @@
     if (tg) {
       tg.ready();
       tg.expand();
-      tg.setHeaderColor("#38bdf8");
-      tg.setBackgroundColor("#0284c7");
+      tg.setHeaderColor("#1e1f26");
+      tg.setBackgroundColor("#1d4ed8");
     }
 
     function formatLeft(sec) {
@@ -995,6 +1106,9 @@
     const withdrawUnlocked = hasPremium || withdrawLeft > 0;
     const botUsername = (params.get("bot") || "LarplBot").replace(/^@/, "");
 
+    let availableSpins = Math.max(0, Number(params.get("spins")) || 0);
+    let availableCases = Math.max(0, Number(params.get("cases")) || 0);
+
     let items = [
       { id: "bear", emoji: "🧸", name: "Мишка", stars: 15, coins: 300 },
       { id: "heart", emoji: "💖", name: "Сердечко", stars: 25, coins: 500 },
@@ -1011,12 +1125,23 @@
       } catch (e) {}
     }
 
-    const balanceEl = document.getElementById("balanceValue");
-    function renderBalance() {
-      balanceEl.textContent = `${coins.toLocaleString("ru-RU")} КоинТэг`;
+    const toastBanner = document.getElementById("toastBanner");
+    let toastTimer = null;
+    function showCoinToast(amount) {
+      toastBanner.textContent = `Получено ${amount} CoinTag`;
+      toastBanner.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.remove("show");
+      }, 2800);
     }
 
-    document.getElementById("rateLabel").textContent = `1 ★ = ${rate} КоинТэг`;
+    const balanceEl = document.getElementById("balanceValue");
+    function renderBalance() {
+      balanceEl.textContent = `${coins.toLocaleString("ru-RU")} CoinTag`;
+    }
+
+    document.getElementById("rateLabel").textContent = `1 ★ = ${rate} CoinTag`;
     renderBalance();
 
     const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
@@ -1039,12 +1164,18 @@
       accessBanner.innerHTML = `🔒 <b>Вывод закрыт:</b> нужно ещё <b>${leftRefs}</b> друга в магазине (<b>${shopRefs}/3</b>) для окна на 24 часа или <b>PREMIUM</b>.`;
     }
 
-    function notifyBot(dataObj) {
+    function openBotDeepLink(startParam) {
+      const deepLink = `https://t.me/${botUsername}?start=${encodeURIComponent(startParam)}`;
       try {
-        if (tg && typeof tg.sendData === "function") {
-          tg.sendData(JSON.stringify(dataObj));
+        if (tg && typeof tg.openTelegramLink === "function") {
+          tg.openTelegramLink(deepLink);
+          if (typeof tg.close === "function") {
+            setTimeout(() => tg.close(), 150);
+          }
+          return;
         }
       } catch (e) {}
+      window.location.href = deepLink;
     }
 
     // Переключение между 4 разделами
@@ -1058,17 +1189,6 @@
       });
     });
 
-    // 1A. КОЛЕСО ФОРТУНЫ (стоимость 10 звёзд)
-    // Сектора:
-    // 0..180 deg (50%) -> 25 КоинТэг
-    // 180..288 deg (30%) -> 50 КоинТэг
-    // 288..360 deg (20%) -> Мишка
-    const fortuneSectors = [
-      { id: "coins_25", label: "25 КоинТэг", emoji: "🪙", coins: 25, chance: 50, startDeg: 0, endDeg: 180 },
-      { id: "coins_50", label: "50 КоинТэг", emoji: "🪙", coins: 50, chance: 30, startDeg: 180, endDeg: 288 },
-      { id: "bear", label: "🧸 Мишка", emoji: "🧸", coins: 0, chance: 20, startDeg: 288, endDeg: 360 },
-    ];
-
     function pickWeighted(list) {
       const r = Math.random() * 100;
       let acc = 0;
@@ -1079,25 +1199,53 @@
       return list[list.length - 1];
     }
 
+    // 1A. КОЛЕСО ФОРТУНЫ
+    // 0..180 deg (50%) -> 25 CoinTag
+    // 180..288 deg (30%) -> 50 CoinTag
+    // 288..360 deg (20%) -> Мишка
+    const fortuneSectors = [
+      { id: "coins_25", label: "25 CoinTag", emoji: "🪙", coins: 25, isBear: false, chance: 50, startDeg: 0, endDeg: 180 },
+      { id: "coins_50", label: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 30, startDeg: 180, endDeg: 288 },
+      { id: "bear", label: "🧸 Мишка", emoji: "🧸", coins: 0, isBear: true, chance: 20, startDeg: 288, endDeg: 360 },
+    ];
+
     const fortuneWheel = document.getElementById("fortuneWheel");
-    const spinWheelBtn = document.getElementById("spinWheelBtn");
-    const wheelResultBanner = document.getElementById("wheelResultBanner");
+    const buySpinBtn = document.getElementById("buySpinBtn");
+    const openSpinBtn = document.getElementById("openSpinBtn");
+    const wheelPrizeBox = document.getElementById("wheelPrizeBox");
+    const wheelPrizeSticker = document.getElementById("wheelPrizeSticker");
+    const wheelPrizeText = document.getElementById("wheelPrizeText");
+    const wheelClaimBearBtn = document.getElementById("wheelClaimBearBtn");
+
     let currentWheelAngle = 0;
     let wheelSpinning = false;
 
-    spinWheelBtn.addEventListener("click", () => {
+    function updateSpinButtons() {
+      openSpinBtn.textContent = `Открыть (${availableSpins})`;
+      openSpinBtn.disabled = wheelSpinning || availableSpins <= 0;
+      buySpinBtn.disabled = wheelSpinning;
+    }
+
+    updateSpinButtons();
+
+    buySpinBtn.addEventListener("click", () => {
       if (wheelSpinning) return;
+      openBotDeepLink("buy_fortune");
+    });
+
+    openSpinBtn.addEventListener("click", () => {
+      if (wheelSpinning || availableSpins <= 0) return;
       wheelSpinning = true;
-      spinWheelBtn.disabled = true;
-      wheelResultBanner.classList.remove("show");
+      availableSpins -= 1;
+      updateSpinButtons();
+      wheelPrizeBox.classList.remove("show");
+      wheelClaimBearBtn.style.display = "none";
 
       const prize = pickWeighted(fortuneSectors);
       const margin = 12;
       const targetAngleInWheel =
         prize.startDeg + margin + Math.random() * Math.max(4, (prize.endDeg - prize.startDeg) - margin * 2);
 
-      // Указатель сверху (0 deg). Чтобы точка targetAngleInWheel встала под указатель,
-      // колесо нужно повернуть на (360 - targetAngleInWheel) mod 360.
       const desiredMod = (360 - targetAngleInWheel) % 360;
       const currentMod = ((currentWheelAngle % 360) + 360) % 360;
       let delta = desiredMod - currentMod;
@@ -1108,34 +1256,51 @@
       fortuneWheel.style.transform = `rotate(${currentWheelAngle}deg)`;
 
       setTimeout(() => {
-        if (prize.coins > 0) {
-          coins += prize.coins;
+        if (prize.isBear) {
+          wheelPrizeSticker.textContent = "🎁";
+          wheelPrizeText.textContent = "Поздравляем, вам выпало: 🧸 Мишка";
+          wheelClaimBearBtn.style.display = "block";
+          wheelPrizeBox.classList.add("show");
+        } else {
+          const reward = Number(prize.coins) || 0;
+          coins += reward;
           renderBalance();
           renderShopItems();
+          showCoinToast(reward);
+          wheelPrizeSticker.textContent = "🪙";
+          wheelPrizeText.textContent = `Поздравляем, вам выпало: ${reward} CoinTag`;
+          wheelClaimBearBtn.style.display = "none";
+          wheelPrizeBox.classList.add("show");
+          openBotDeepLink(`claim_coins_${reward}_from_fortune`);
         }
-        wheelResultBanner.textContent = `🎉 Выпало в Фортуне: ${prize.label}!`;
-        wheelResultBanner.classList.add("show");
-        notifyBot({ action: "fortune_spin", cost_stars: 10, prize: prize.id });
         wheelSpinning = false;
-        spinWheelBtn.disabled = false;
+        updateSpinButtons();
       }, 4250);
     });
 
-    // 1B. ОБЫЧНЫЙ КЕЙС (стоимость 15 звёзд)
-    // 45% -> 30 КоинТэг
-    // 30% -> 50 КоинТэг
+    wheelClaimBearBtn.addEventListener("click", () => {
+      openBotDeepLink("claim_bear_from_fortune");
+    });
+
+    // 1B. ОБЫЧНЫЙ КЕЙС
+    // 45% -> 30 CoinTag
+    // 30% -> 50 CoinTag
     // 24.9% -> Мишка
-    // 0.1% -> 500 КоинТэг
+    // 0.1% -> 500 CoinTag
     const caseDrops = [
-      { id: "coins_30", label: "30 КоинТэг", short: "30 коинов", emoji: "🪙", coins: 30, chance: 45 },
-      { id: "coins_50", label: "50 КоинТэг", short: "50 коинов", emoji: "🪙", coins: 50, chance: 30 },
-      { id: "bear", label: "🧸 Мишка", short: "Мишка", emoji: "🧸", coins: 0, chance: 24.9 },
-      { id: "coins_500", label: "500 КоинТэг", short: "500 коинов", emoji: "💎", coins: 500, chance: 0.1 },
+      { id: "coins_30", label: "30 CoinTag", short: "30 CoinTag", emoji: "🪙", coins: 30, isBear: false, chance: 45 },
+      { id: "coins_50", label: "50 CoinTag", short: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 30 },
+      { id: "bear", label: "🧸 Мишка", short: "Мишка", emoji: "🧸", coins: 0, isBear: true, chance: 24.9 },
+      { id: "coins_500", label: "500 CoinTag", short: "500 CoinTag", emoji: "💎", coins: 500, isBear: false, chance: 0.1 },
     ];
 
     const caseTrack = document.getElementById("caseTrack");
+    const buyCaseBtn = document.getElementById("buyCaseBtn");
     const openCaseBtn = document.getElementById("openCaseBtn");
-    const caseResultBanner = document.getElementById("caseResultBanner");
+    const casePrizeBox = document.getElementById("casePrizeBox");
+    const casePrizeSticker = document.getElementById("casePrizeSticker");
+    const casePrizeText = document.getElementById("casePrizeText");
+    const caseClaimBearBtn = document.getElementById("caseClaimBearBtn");
     const caseBoxIcon = document.getElementById("caseBoxIcon");
     const caseStatusText = document.getElementById("caseStatusText");
 
@@ -1145,6 +1310,14 @@
     const TOTAL_TILES = 48;
     const WIN_INDEX = 38;
     let caseOpening = false;
+
+    function updateCaseButtons() {
+      openCaseBtn.textContent = `Открыть (${availableCases})`;
+      openCaseBtn.disabled = caseOpening || availableCases <= 0;
+      buyCaseBtn.disabled = caseOpening;
+    }
+
+    updateCaseButtons();
 
     function buildCaseStrip(winningDrop) {
       caseTrack.style.transition = "none";
@@ -1166,11 +1339,18 @@
 
     buildCaseStrip(caseDrops[0]);
 
-    openCaseBtn.addEventListener("click", () => {
+    buyCaseBtn.addEventListener("click", () => {
       if (caseOpening) return;
+      openBotDeepLink("buy_case");
+    });
+
+    openCaseBtn.addEventListener("click", () => {
+      if (caseOpening || availableCases <= 0) return;
       caseOpening = true;
-      openCaseBtn.disabled = true;
-      caseResultBanner.classList.remove("show");
+      availableCases -= 1;
+      updateCaseButtons();
+      casePrizeBox.classList.remove("show");
+      caseClaimBearBtn.style.display = "none";
       caseBoxIcon.classList.add("pop");
       caseStatusText.textContent = "Крутится лента над коробкой...";
 
@@ -1179,7 +1359,7 @@
 
       const trackWrapWidth = caseTrack.parentElement.clientWidth || 380;
       const tileCenter = 12 + WIN_INDEX * STEP + TILE_WIDTH / 2;
-      const jitter = Math.floor((Math.random() - 0.5) * 26);
+      const jitter = Math.floor((Math.random() - 0.5) * 20);
       const targetTranslate = Math.max(0, tileCenter - trackWrapWidth / 2 + jitter);
 
       requestAnimationFrame(() => {
@@ -1193,21 +1373,34 @@
         const winTile = caseTrack.querySelector(`.strip-tile[data-index="${WIN_INDEX}"]`);
         if (winTile) winTile.classList.add("win");
 
-        if (prize.coins > 0) {
-          coins += prize.coins;
-          renderBalance();
-          renderShopItems();
-        }
-
         caseBoxIcon.classList.remove("pop");
         caseStatusText.textContent = "Дроп зафиксирован!";
-        caseResultBanner.textContent = `🎁 Из кейса выпало: ${prize.label}!`;
-        caseResultBanner.classList.add("show");
-        notifyBot({ action: "case_open", cost_stars: 15, prize: prize.id });
+
+        if (prize.isBear) {
+          casePrizeSticker.textContent = "🎁";
+          casePrizeText.textContent = "Поздравляем, вам выпало: 🧸 Мишка";
+          caseClaimBearBtn.style.display = "block";
+          casePrizeBox.classList.add("show");
+        } else {
+          const reward = Number(prize.coins) || 0;
+          coins += reward;
+          renderBalance();
+          renderShopItems();
+          showCoinToast(reward);
+          casePrizeSticker.textContent = prize.emoji;
+          casePrizeText.textContent = `Поздравляем, вам выпало: ${reward} CoinTag`;
+          caseClaimBearBtn.style.display = "none";
+          casePrizeBox.classList.add("show");
+          openBotDeepLink(`claim_coins_${reward}_from_case`);
+        }
 
         caseOpening = false;
-        openCaseBtn.disabled = false;
+        updateCaseButtons();
       }, 3880);
+    });
+
+    caseClaimBearBtn.addEventListener("click", () => {
+      openBotDeepLink("claim_bear_from_case");
     });
 
     // 2. МАГАЗИН ПОДАРКОВ
@@ -1235,7 +1428,7 @@
             <div class="gift-thumb">${item.emoji || "🎁"}</div>
             <div class="gift-info">
               <div class="gift-name">${item.name}</div>
-              <div class="gift-price">${itemCoins.toLocaleString("ru-RU")} КоинТэг</div>
+              <div class="gift-price">${itemCoins.toLocaleString("ru-RU")} CoinTag</div>
               <div class="gift-stars">Эквивалент: ${itemStars} ★</div>
             </div>
           </div>
@@ -1252,37 +1445,9 @@
         const btn = card.querySelector(".buy-btn");
         btn.addEventListener("click", () => {
           if (!canBuy) return;
-
           btn.disabled = true;
           btn.textContent = "Отправка...";
-
-          const deepLink = `https://t.me/${botUsername}?start=shop_${encodeURIComponent(item.id)}`;
-          const payload = JSON.stringify({ item_id: item.id });
-
-          try {
-            if (tg && typeof tg.openTelegramLink === "function") {
-              tg.openTelegramLink(deepLink);
-              if (typeof tg.close === "function") {
-                setTimeout(() => tg.close(), 150);
-              }
-              return;
-            }
-
-            if (tg && typeof tg.sendData === "function") {
-              tg.sendData(payload);
-              return;
-            }
-
-            window.location.href = deepLink;
-          } catch (err) {
-            btn.disabled = false;
-            btn.textContent = "Вывести";
-            if (tg && typeof tg.showAlert === "function") {
-              tg.showAlert("Не удалось отправить заявку. Попробуй ещё раз.");
-            } else {
-              alert("Не удалось отправить заявку.");
-            }
-          }
+          openBotDeepLink(`shop_${item.id}`);
         });
 
         listEl.appendChild(card);
@@ -1291,7 +1456,7 @@
 
     renderShopItems();
 
-    // 3. ПРОМОКОДЫ (единственный активный: SUPER -> +10 КоинТэг)
+    // 3. ПРОМОКОДЫ (единственный активный: SUPER -> +10 CoinTag)
     const promoInput = document.getElementById("promoInput");
     const applyPromoBtn = document.getElementById("applyPromoBtn");
     const promoMessage = document.getElementById("promoMessage");
@@ -1318,9 +1483,10 @@
         coins += 10;
         renderBalance();
         renderShopItems();
+        showCoinToast(10);
         promoInput.value = "";
-        showPromoMsg("✅ Промокод SUPER активирован! Начислено +10 КоинТэг.", true);
-        notifyBot({ action: "promo_redeem", code: "SUPER", reward_coins: 10 });
+        showPromoMsg("✅ Промокод SUPER активирован! Начислено +10 CoinTag.", true);
+        openBotDeepLink("claim_coins_10_from_promo");
       } else {
         showPromoMsg("❌ Неверный или неактивный промокод.", false);
       }
