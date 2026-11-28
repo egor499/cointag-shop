@@ -53,7 +53,6 @@
       margin: 0 auto;
     }
 
-    /* Плашка получения CoinTag на экран */
     .toast-banner {
       position: fixed;
       top: 14px;
@@ -79,7 +78,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Модалка в центре экрана поверх всего при выпадении Мишки */
     .bear-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -231,7 +229,6 @@
       box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
     }
 
-    /* Навигация по 4 разделам */
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -320,19 +317,12 @@
       box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
     }
 
-    .card-desc {
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.45;
-      margin-bottom: 14px;
-    }
-
-    /* 1A. Колесо фортуны: большой белый (25 CoinTag), средний фиолетовый (50 CoinTag), малый чёрный (🧸 Мишка) */
+    /* 1A. Колесо фортуны */
     .wheel-stage {
       position: relative;
       width: 280px;
       height: 280px;
-      margin: 12px auto 16px;
+      margin: 8px auto 14px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -435,12 +425,18 @@
       margin-right: 8px;
     }
 
-    /* 1B. Кейс-чемодан с анимацией открытия и закрытия + лента */
+    .drop-chance {
+      font-weight: 800;
+      color: #d8b4fe;
+      text-shadow: 0 0 8px rgba(192, 132, 252, 0.5);
+    }
+
+    /* 1B. Кейс-чемодан */
     .case-suitcase-stage {
       background: var(--gray-card-2);
       border: 1px solid rgba(168, 85, 247, 0.45);
       border-radius: 18px;
-      padding: 14px 12px 10px;
+      padding: 14px 12px;
       margin-bottom: 12px;
       display: flex;
       flex-direction: column;
@@ -477,14 +473,6 @@
     .case-suitcase-stage.is-open .suitcase-closed-lid {
       transform: translateY(-28px) scaleY(0.2);
       opacity: 0;
-    }
-
-    .case-caption {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-top: 6px;
-      text-align: center;
     }
 
     .spinner-track-wrap {
@@ -570,12 +558,6 @@
       border-radius: 12px;
       padding: 9px 12px;
       font-size: 13px;
-    }
-
-    .drop-chance {
-      font-weight: 800;
-      color: #d8b4fe;
-      text-shadow: 0 0 8px rgba(192, 132, 252, 0.5);
     }
 
     .btn-row {
@@ -893,7 +875,6 @@
 <body>
   <div class="toast-banner" id="toastBanner"></div>
 
-  <!-- Поверх всего по центру экрана при выпадении Мишки -->
   <div class="bear-modal-backdrop" id="bearModalBackdrop" aria-modal="true" role="dialog">
     <div class="bear-modal-card">
       <div class="bear-modal-title">Вы получили: 🧸 Мишку</div>
@@ -947,18 +928,10 @@
           <div class="card-title">🎡 Колесо фортуны</div>
           <div class="price-tag" id="fortunePriceBadge">10 ★</div>
         </div>
-        <div class="card-desc">
-          Большой белый сектор (50%) — 25 CoinTag, средний фиолетовый (30%) — 50 CoinTag, малый чёрный (20%) — 🧸 Мишка.
-        </div>
 
         <div class="wheel-stage">
           <div class="wheel-top-cap"></div>
           <div class="fortune-wheel-rotator" id="fortuneWheel">
-            <!-- 3 сектора:
-                 0°..180° (50%, большой)   -> белый (#f8fafc) = 25 CoinTag
-                 180°..288° (30%, средний) -> фиолетовый (#7e22ce) = 50 CoinTag
-                 288°..360° (20%, малый)   -> чёрный (#09090b) = 🧸 Мишка
-            -->
             <svg class="wheel-svg" viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
@@ -983,16 +956,10 @@
               <circle cx="140" cy="140" r="134" fill="url(#rimGrad)" stroke="#d8b4fe" stroke-width="3" />
               <circle cx="140" cy="140" r="114" fill="#18181b" stroke="#c084fc" stroke-width="2" />
 
-              <!-- Большой белый сектор (50%, 0°..180°) -->
               <path d="M 140 140 L 140 28 A 112 112 0 0 1 140 252 Z" fill="url(#secWhite50)" stroke="#3f3f46" stroke-width="2" />
-
-              <!-- Средний фиолетовый сектор (30%, 180°..288°) -->
               <path d="M 140 140 L 140 252 A 112 112 0 0 1 33.5 105.4 Z" fill="url(#secPurple30)" stroke="#e9d5ff" stroke-width="2" />
-
-              <!-- Малый чёрный сектор (20%, 288°..360°) -->
               <path d="M 140 140 L 33.5 105.4 A 112 112 0 0 1 140 28 Z" fill="url(#secBlack20)" stroke="#c084fc" stroke-width="2" />
 
-              <!-- Заклёпки по ободу -->
               <circle cx="140" cy="14" r="5" fill="#f3e8ff" />
               <circle cx="249" cy="77" r="5" fill="#f3e8ff" />
               <circle cx="249" cy="203" r="5" fill="#f3e8ff" />
@@ -1000,7 +967,6 @@
               <circle cx="31" cy="203" r="5" fill="#f3e8ff" />
               <circle cx="31" cy="77" r="5" fill="#f3e8ff" />
 
-              <!-- Подписи -->
               <text x="192" y="144" fill="#18181b" font-size="13" font-weight="900" text-anchor="middle">25 CoinTag</text>
               <text x="104" y="202" fill="#ffffff" font-size="13" font-weight="900" text-anchor="middle">50 CoinTag</text>
               <text x="108" y="84" fill="#ffffff" font-size="13" font-weight="900" text-anchor="middle">🧸 Мишка</text>
@@ -1014,15 +980,15 @@
 
         <div class="legend-list">
           <div class="legend-item">
-            <span><i class="dot" style="background:#ffffff;border:1px solid #52525b;"></i>Большой белый — <b>25 CoinTag</b></span>
+            <span><i class="dot" style="background:#ffffff;border:1px solid #52525b;"></i><b>25 CoinTag</b></span>
             <span class="drop-chance">50%</span>
           </div>
           <div class="legend-item">
-            <span><i class="dot" style="background:#9333ea;box-shadow:0 0 8px #c084fc;"></i>Средний фиолетовый — <b>50 CoinTag</b></span>
+            <span><i class="dot" style="background:#9333ea;box-shadow:0 0 8px #c084fc;"></i><b>50 CoinTag</b></span>
             <span class="drop-chance">30%</span>
           </div>
           <div class="legend-item">
-            <span><i class="dot" style="background:#09090b;border:1px solid #c084fc;"></i>Малый чёрный — <b>🧸 Мишка</b></span>
+            <span><i class="dot" style="background:#09090b;border:1px solid #c084fc;"></i><b>🧸 Мишка</b></span>
             <span class="drop-chance">20%</span>
           </div>
         </div>
@@ -1046,9 +1012,6 @@
         <div class="card-header">
           <div class="card-title">🧳 Обычный кейс</div>
           <div class="price-tag" id="casePriceBadge">15 ★</div>
-        </div>
-        <div class="card-desc">
-          Нажми открыть — чемодан раскроется с анимацией, прокрутится лента призов, а после фиксации дропа закроется.
         </div>
 
         <div class="case-suitcase-stage" id="caseSuitcaseStage">
@@ -1088,7 +1051,6 @@
             <path d="M 84 102 L 84 94 Q 84 88 90 88 L 120 88 Q 126 88 126 94 L 126 102" fill="none" stroke="#e4e4e7" stroke-width="4" stroke-linecap="round" />
             <rect x="78" y="100" width="54" height="12" rx="6" fill="#d4d4d8" stroke="#3f3f46" stroke-width="1.5" />
           </svg>
-          <div class="case-caption" id="caseStatusText">Чемодан закрыт — готов к открытию</div>
         </div>
 
         <div class="spinner-track-wrap">
@@ -1110,7 +1072,6 @@
           <div class="prize-text" id="casePrizeText"></div>
         </div>
 
-        <div class="section-label" style="margin-top:16px;">Возможный дроп из кейса</div>
         <div class="drops-list">
           <div class="drop-row">
             <span>🪙 <b>30 CoinTag</b></span>
@@ -1146,11 +1107,8 @@
     <section class="section-panel" id="panel-promo">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">🎟 Активация промокода</div>
+          <div class="card-title">🎟 Промокоды</div>
           <div class="price-tag">Бонусы</div>
-        </div>
-        <div class="card-desc">
-          Введи промокод, чтобы получить бонусные CoinTag на баланс.
         </div>
 
         <div class="promo-row">
@@ -1255,7 +1213,7 @@
     const rate = Number(params.get("rate")) || 25;
     let coins = Number(params.get("coins")) || 0;
     const hasPremium = params.get("has_premium") === "1" || resolvedUserId === ADMIN_USER_ID;
-    const isAdminUser = resolvedUserId === ADMIN_USER_ID || params.get("is_admin") === "1" && resolvedUserId === ADMIN_USER_ID;
+    const isAdminUser = resolvedUserId === ADMIN_USER_ID;
     const botUsername = (params.get("bot") || "LarplBot").replace(/^@/, "");
     const claimApiUrl = params.get("api_url") || "";
 
@@ -1310,15 +1268,14 @@
     const accessBanner = document.getElementById("accessBanner");
     if (isAdminUser) {
       accessBanner.classList.add("unlocked");
-      accessBanner.innerHTML = "⚡ <b>ADMIN MODE (6163599367):</b> бесконечные крутки и кейсы (∞) без пополнения.";
+      accessBanner.innerHTML = "⚡ <b>ADMIN MODE (6163599367):</b> бесконечные крутки и кейсы (∞).";
     } else if (hasPremium) {
       accessBanner.classList.add("unlocked");
       accessBanner.innerHTML = "🔓 <b>PREMIUM активен:</b> вывод подарков доступен.";
     } else {
-      accessBanner.innerHTML = "🔒 <b>Базовый статус:</b> круток и кейсов по умолчанию 0. Вывод подарков через бота или с PREMIUM.";
+      accessBanner.innerHTML = "🔒 <b>Базовый статус:</b> вывод подарков через бота или с PREMIUM.";
     }
 
-    // Отправка события без закрытия Mini App
     function notifyBackendWithoutClosing(actionType, payloadObj) {
       if (claimApiUrl) {
         try {
@@ -1344,7 +1301,6 @@
       }
     }
 
-    // Закрытие Mini App ТОЛЬКО при нажатии кнопки "Забрать" по выпавшему мишке
     function claimBearAndClose(sourceType, token) {
       const deepLink = `https://t.me/${botUsername}?start=${encodeURIComponent(`claimbear_${sourceType}_${token}`)}`;
       if (claimApiUrl) {
@@ -1377,7 +1333,6 @@
       }
     }
 
-    // Модалка по центру экрана для Мишки
     const bearModalBackdrop = document.getElementById("bearModalBackdrop");
     const bearModalClaimBtn = document.getElementById("bearModalClaimBtn");
     let activeBearPayload = { source: "f", token: "" };
@@ -1397,7 +1352,6 @@
       claimBearAndClose(activeBearPayload.source, activeBearPayload.token);
     });
 
-    // Переключение между 4 разделами
     const tabButtons = document.querySelectorAll(".tab-btn");
     const panels = document.querySelectorAll(".section-panel");
     tabButtons.forEach((btn) => {
@@ -1418,10 +1372,6 @@
       return list[list.length - 1];
     }
 
-    // 1A. КОЛЕСО ФОРТУНЫ:
-    // 0..180 deg (50%, большой белый)   -> 25 CoinTag
-    // 180..288 deg (30%, средний фиол) -> 50 CoinTag
-    // 288..360 deg (20%, малый чёрный) -> 🧸 Мишка
     const fortuneSectors = [
       { id: "coins_25", label: "25 CoinTag", emoji: "🪙", coins: 25, isBear: false, chance: 50, startDeg: 0, endDeg: 180 },
       { id: "coins_50", label: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 30, startDeg: 180, endDeg: 288 },
@@ -1511,7 +1461,6 @@
       }, 4250);
     });
 
-    // 1B. ОБЫЧНЫЙ КЕЙС
     const caseDrops = [
       { id: "coins_30", label: "30 CoinTag", short: "30 CoinTag", emoji: "🪙", coins: 30, isBear: false, chance: 45 },
       { id: "coins_50", label: "50 CoinTag", short: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 30 },
@@ -1527,7 +1476,6 @@
     const casePrizeSticker = document.getElementById("casePrizeSticker");
     const casePrizeText = document.getElementById("casePrizeText");
     const caseSuitcaseStage = document.getElementById("caseSuitcaseStage");
-    const caseStatusText = document.getElementById("caseStatusText");
 
     if (isAdminUser) {
       casePriceBadge.textContent = "∞ FREE";
@@ -1590,7 +1538,6 @@
       casePrizeBox.classList.remove("show");
 
       caseSuitcaseStage.classList.add("is-open");
-      caseStatusText.textContent = "Чемодан открыт — крутится лента...";
 
       const prize = pickWeighted(caseDrops);
       buildCaseStrip(prize);
@@ -1615,7 +1562,6 @@
         if (winTile) winTile.classList.add("win");
 
         caseSuitcaseStage.classList.remove("is-open");
-        caseStatusText.textContent = "Дроп зафиксирован — чемодан закрыт";
 
         if (prize.isBear) {
           casePrizeSticker.textContent = "🧸";
@@ -1639,7 +1585,6 @@
       }, 3880);
     });
 
-    // 2. МАГАЗИН ПОДАРКОВ
     const listEl = document.getElementById("itemsList");
 
     function renderShopItems() {
@@ -1692,7 +1637,6 @@
 
     renderShopItems();
 
-    // 3. ПРОМОКОДЫ (SUPER -> +10 CoinTag, без закрытия Mini App, сохранение между перезаходами)
     const promoInput = document.getElementById("promoInput");
     const applyPromoBtn = document.getElementById("applyPromoBtn");
     const promoMessage = document.getElementById("promoMessage");
