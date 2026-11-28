@@ -917,7 +917,7 @@
       <div class="brand-row">
         <div class="brand-title">COINTAG MINI APP</div>
         <div class="brand-right">
-          <button class="sound-toggle-btn active" id="soundToggleBtn" type="button" title="Звук и тихий фон">🔊</button>
+          <button class="sound-toggle-btn active" id="soundToggleBtn" type="button" title="Фоновая музыка и звуки">🔊</button>
           <div class="rate-pill" id="rateLabel">1 ★ = 25 CoinTag</div>
         </div>
       </div>
@@ -1270,7 +1270,7 @@
       } catch (e) {}
     }
 
-    /* ================= ЗВУКОВОЙ ДВИЖОК (Web Audio API) ================= */
+    /* ================= ЗВУКОВОЙ ДВИЖОК И ФОНОВАЯ МУЗЫКА ================= */
     const SoundEngine = (() => {
       const STORAGE_KEY = "cointag_sound_enabled";
       let enabled = true;
@@ -1280,8 +1280,34 @@
       } catch (e) {}
 
       let ctx = null;
-      let ambientStarted = false;
-      let ambientMaster = null;
+      let musicStarted = false;
+      let musicGain = null;
+      let musicTimer = null;
+      let stepIndex = 0;
+
+      // Мягкая лаунж/эмбиент-прогрессия (Am7 -> Fmaj7 -> Cmaj7 -> G6)
+      const musicSequence = [
+        // Такт 1 (Am)
+        { bass: 110.0, arp: 220.0, pad: 261.63 },
+        { bass: null,  arp: 261.63, pad: null },
+        { bass: null,  arp: 329.63, pad: null },
+        { bass: null,  arp: 392.00, pad: null },
+        // Такт 2 (F)
+        { bass: 87.31, arp: 174.61, pad: 220.00 },
+        { bass: null,  arp: 220.00, pad: null },
+        { bass: null,  arp: 261.63, pad: null },
+        { bass: null,  arp: 329.63, pad: null },
+        // Такт 3 (C)
+        { bass: 130.81, arp: 261.63, pad: 329.63 },
+        { bass: null,   arp: 329.63, pad: null },
+        { bass: null,   arp: 392.00, pad: null },
+        { bass: null,   arp: 493.88, pad: null },
+        // Такт 4 (G)
+        { bass: 98.00,  arp: 196.00, pad: 246.94 },
+        { bass: null,   arp: 246.94, pad: null },
+        { bass: null,   arp: 293.66, pad: null },
+        { bass: null,   arp: 392.00, pad: null },
+      ];
 
       function ensureContext() {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1295,63 +1321,79 @@
         return ctx;
       }
 
-      function startQuietAmbient() {
-        if (!enabled || ambientStarted) return;
+      function triggerMusicNote(c, freq, duration, type, peakGain) {
+        if (!freq || !musicGain) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const env = c.createGain();
+        const filter = c.createBiquadFilter();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(920, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(musicGain);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      }
+
+      function startBackgroundMusic() {
+        if (!enabled || musicStarted) return;
         const c = ensureContext();
         if (!c) return;
 
         try {
-          // Очень тихий, почти неслышный эмбиент-пад на грани восприятия
-          ambientMaster = c.createGain();
-          ambientMaster.gain.setValueAtTime(0.0001, c.currentTime);
-          ambientMaster.gain.linearRampToValueAtTime(0.007, c.currentTime + 2.2);
+          musicGain = c.createGain();
+          musicGain.gain.setValueAtTime(0.0001, c.currentTime);
+          musicGain.gain.linearRampToValueAtTime(0.032, c.currentTime + 1.5);
+          musicGain.connect(c.destination);
 
-          const filter = c.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.frequency.setValueAtTime(240, c.currentTime);
+          musicStarted = true;
+          const stepMs = 420;
 
-          const osc1 = c.createOscillator();
-          osc1.type = "sine";
-          osc1.frequency.setValueAtTime(110, c.currentTime); // A2
+          const playStep = () => {
+            if (!enabled || !musicStarted || !ctx || ctx.state !== "running") return;
+            const note = musicSequence[stepIndex % musicSequence.length];
+            if (note.bass) {
+              triggerMusicNote(ctx, note.bass, 1.55, "sine", 0.55);
+            }
+            if (note.pad) {
+              triggerMusicNote(ctx, note.pad, 1.55, "triangle", 0.32);
+            }
+            if (note.arp) {
+              triggerMusicNote(ctx, note.arp, 0.55, "sine", 0.38);
+            }
+            stepIndex += 1;
+          };
 
-          const osc2 = c.createOscillator();
-          osc2.type = "triangle";
-          osc2.frequency.setValueAtTime(164.81, c.currentTime); // E3
-
-          const lfo = c.createOscillator();
-          lfo.type = "sine";
-          lfo.frequency.setValueAtTime(0.08, c.currentTime);
-          const lfoGain = c.createGain();
-          lfoGain.gain.setValueAtTime(28, c.currentTime);
-          lfo.connect(lfoGain);
-          lfoGain.connect(filter.frequency);
-
-          osc1.connect(filter);
-          osc2.connect(filter);
-          filter.connect(ambientMaster);
-          ambientMaster.connect(c.destination);
-
-          osc1.start();
-          osc2.start();
-          lfo.start();
-          ambientStarted = true;
+          playStep();
+          musicTimer = setInterval(playStep, stepMs);
         } catch (e) {}
       }
 
-      function setAmbientGain(on) {
-        if (!ctx || !ambientMaster) return;
+      function setMusicGain(on) {
+        if (!ctx || !musicGain) return;
         try {
           const now = ctx.currentTime;
-          ambientMaster.gain.cancelScheduledValues(now);
-          ambientMaster.gain.setTargetAtTime(on ? 0.007 : 0.00001, now, 0.25);
+          musicGain.gain.cancelScheduledValues(now);
+          musicGain.gain.setTargetAtTime(on ? 0.032 : 0.00001, now, 0.25);
         } catch (e) {}
       }
 
-      function unlockAndStartAmbient() {
+      function unlockAndStartMusic() {
         if (!enabled) return;
         ensureContext();
-        startQuietAmbient();
-        setAmbientGain(true);
+        startBackgroundMusic();
+        setMusicGain(true);
       }
 
       function isEnabled() {
@@ -1364,9 +1406,9 @@
           localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0");
         } catch (e) {}
         if (enabled) {
-          unlockAndStartAmbient();
+          unlockAndStartMusic();
         } else {
-          setAmbientGain(false);
+          setMusicGain(false);
         }
       }
 
@@ -1471,7 +1513,7 @@
       }
 
       return {
-        unlockAndStartAmbient,
+        unlockAndStartMusic,
         isEnabled,
         setEnabled,
         playTick,
@@ -1500,7 +1542,7 @@
 
     ["pointerdown", "touchstart", "click", "keydown"].forEach((evName) => {
       window.addEventListener(evName, () => {
-        SoundEngine.unlockAndStartAmbient();
+        SoundEngine.unlockAndStartMusic();
       }, { passive: true });
     });
 
@@ -1656,7 +1698,6 @@
       });
     });
 
-    // Автооткрытие нужной вкладки из параметров URL или hash
     const rawHash = (window.location.hash || "").replace(/^#/, "").trim();
     const initialTabParam =
       params.get("tab") ||
@@ -1730,7 +1771,6 @@
         const elapsed = now - startTime;
         if (elapsed >= durationMs || !wheelSpinning) return;
         const progress = elapsed / durationMs;
-        // Плавное замедление тиков к концу вращения
         const eased = 1 - Math.pow(1 - progress, 2.2);
         const bucket = Math.floor(eased * 42);
         if (bucket > lastBucket) {
