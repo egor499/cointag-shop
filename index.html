@@ -268,88 +268,86 @@
       margin-bottom: 14px;
     }
 
-    /* 1. Колесо фортуны */
+    /* 1A. Колесо фортуны в стиле референса (3 сектора: фиолетовый + серый) */
     .wheel-stage {
       position: relative;
-      width: 256px;
-      height: 256px;
-      margin: 10px auto 16px;
+      width: 280px;
+      height: 280px;
+      margin: 12px auto 16px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .wheel-pointer {
+    .wheel-top-cap {
       position: absolute;
-      top: -11px;
+      top: -10px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 6;
+      z-index: 8;
       width: 0;
       height: 0;
-      border-left: 13px solid transparent;
-      border-right: 13px solid transparent;
-      border-top: 24px solid var(--neon-purple-bright);
-      filter: drop-shadow(0 0 10px rgba(192, 132, 252, 0.95));
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 24px solid #e9d5ff;
+      filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.95));
     }
 
-    /* Сектора:
-       0..180° (50%) = 25 CoinTag (#581c87)
-       180..288° (30%) = 50 CoinTag (#3b0764)
-       288..360° (20%) = 🧸 Мишка (#7e22ce)
-    */
-    .fortune-wheel {
+    .fortune-wheel-rotator {
       width: 100%;
       height: 100%;
-      border-radius: 50%;
-      border: 4px solid var(--neon-purple-bright);
-      box-shadow: var(--neon-glow-strong), inset 0 0 18px rgba(216, 180, 254, 0.25);
-      background: conic-gradient(
-        #581c87 0deg 180deg,
-        #3b0764 180deg 288deg,
-        #7e22ce 288deg 360deg
-      );
       position: relative;
-      overflow: hidden;
       transition: transform 4.2s cubic-bezier(0.14, 0.85, 0.22, 1);
+      will-change: transform;
     }
 
-    .wheel-spoke {
+    .wheel-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 0 16px rgba(168, 85, 247, 0.65)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.7));
+    }
+
+    .wheel-center-hub {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 96px;
-      height: 24px;
-      margin-top: -12px;
-      transform-origin: 0 50%;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding-right: 6px;
-      pointer-events: none;
-    }
-
-    .wheel-spoke-text {
-      font-size: 11px;
-      font-weight: 800;
-      color: #ffffff;
-      text-shadow: 0 0 8px rgba(192, 132, 252, 0.85), 0 1px 4px rgba(0, 0, 0, 0.9);
-      white-space: nowrap;
-    }
-
-    .wheel-center {
-      position: absolute;
-      width: 54px;
-      height: 54px;
+      transform: translate(-50%, -50%);
+      width: 68px;
+      height: 68px;
       border-radius: 50%;
-      background: var(--gray-card);
-      border: 3px solid var(--neon-purple-bright);
-      z-index: 5;
+      background: radial-gradient(circle at 35% 30%, #e9d5ff 0%, #9333ea 45%, #3b0764 100%);
+      border: 3px solid #d8b4fe;
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.85), inset 0 2px 6px rgba(255, 255, 255, 0.45);
+      z-index: 7;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
-      box-shadow: var(--neon-glow);
+      pointer-events: none;
+    }
+
+    .wheel-center-arrow {
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-bottom: 18px solid #ffffff;
+      filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.95));
+      margin-bottom: 18px;
+    }
+
+    .wheel-center-dot {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #4b5563, #1f2937);
+      border: 2px solid #e9d5ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      margin-top: 8px;
     }
 
     .legend-list {
@@ -378,31 +376,57 @@
       margin-right: 8px;
     }
 
-    /* 1. Кейс и бегущая лента */
-    .case-box-visual {
+    /* 1B. Кейс-чемодан с анимацией открытия и закрытия + лента */
+    .case-suitcase-stage {
       background: var(--gray-card-2);
-      border: 1px solid var(--gray-border);
-      border-radius: 16px;
-      padding: 12px;
-      text-align: center;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 18px;
+      padding: 14px 12px 10px;
       margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
     }
 
-    .case-emoji-hero {
-      font-size: 42px;
-      line-height: 1.1;
-      display: inline-block;
-      transition: transform 0.25s ease;
+    .suitcase-svg {
+      width: 210px;
+      height: 156px;
+      overflow: visible;
+      filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.45));
     }
 
-    .case-emoji-hero.pop {
-      transform: scale(1.18) rotate(-4deg);
+    /* Анимация открытия крышки чемодана (как на референсе открытого чемодана) */
+    .suitcase-lid-group {
+      transform-origin: 105px 86px;
+      transform: translateY(34px) scaleY(0.18);
+      opacity: 0;
+      transition: transform 0.55s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.35s ease;
+    }
+
+    .case-suitcase-stage.is-open .suitcase-lid-group {
+      transform: translateY(0px) scaleY(1);
+      opacity: 1;
+    }
+
+    .suitcase-closed-lid {
+      transform-origin: 105px 118px;
+      transform: translateY(0px) scaleY(1);
+      opacity: 1;
+      transition: transform 0.45s cubic-bezier(0.32, 0.9, 0.45, 1), opacity 0.3s ease;
+    }
+
+    .case-suitcase-stage.is-open .suitcase-closed-lid {
+      transform: translateY(-28px) scaleY(0.2);
+      opacity: 0;
     }
 
     .case-caption {
       font-size: 12px;
+      font-weight: 700;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 6px;
+      text-align: center;
     }
 
     .spinner-track-wrap {
@@ -885,39 +909,78 @@
           <div class="price-tag" id="fortunePriceBadge">10 ★</div>
         </div>
         <div class="card-desc">
-          Купи крутку за 10 ★ и нажми кнопку открытия. Колесо поделено на 3 сектора: большой (50%), средний (30%) и малый (20%).
+          Большой сектор (50%) — 25 CoinTag, средний (30%) — 50 CoinTag, малый (20%) — 🧸 Мишка.
         </div>
 
         <div class="wheel-stage">
-          <div class="wheel-pointer"></div>
-          <div class="fortune-wheel" id="fortuneWheel">
-            <!-- Центр 50% сектора (0..180 deg) -> 90 deg -->
-            <div class="wheel-spoke" style="transform: rotate(90deg);">
-              <span class="wheel-spoke-text" style="transform: rotate(-90deg);">25 CoinTag</span>
-            </div>
-            <!-- Центр 30% сектора (180..288 deg) -> 234 deg -->
-            <div class="wheel-spoke" style="transform: rotate(234deg);">
-              <span class="wheel-spoke-text" style="transform: rotate(-234deg);">50 CoinTag</span>
-            </div>
-            <!-- Центр 20% сектора (288..360 deg) -> 324 deg -->
-            <div class="wheel-spoke" style="transform: rotate(324deg);">
-              <span class="wheel-spoke-text" style="transform: rotate(-324deg);">🧸 Мишка</span>
-            </div>
+          <div class="wheel-top-cap"></div>
+          <div class="fortune-wheel-rotator" id="fortuneWheel">
+            <!-- SVG колеса в стиле первой картинки: 3 сектора в фиолетово-серой гамме -->
+            <svg class="wheel-svg" viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#a855f7" />
+                  <stop offset="50%" stop-color="#581c87" />
+                  <stop offset="100%" stop-color="#27272a" />
+                </linearGradient>
+                <linearGradient id="sec50" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#7e22ce" />
+                  <stop offset="100%" stop-color="#4c1d95" />
+                </linearGradient>
+                <linearGradient id="sec30" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#3f3f46" />
+                  <stop offset="100%" stop-color="#27272a" />
+                </linearGradient>
+                <linearGradient id="sec20" x1="1" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#9333ea" />
+                  <stop offset="100%" stop-color="#581c87" />
+                </linearGradient>
+              </defs>
+
+              <!-- Внешнее кольцо -->
+              <circle cx="140" cy="140" r="134" fill="url(#rimGrad)" stroke="#d8b4fe" stroke-width="3" />
+              <circle cx="140" cy="140" r="114" fill="#18181b" stroke="#c084fc" stroke-width="2" />
+
+              <!-- Сектор 1: 0°..180° (50%, большой правый сектор) = 25 CoinTag -->
+              <path d="M 140 140 L 140 28 A 112 112 0 0 1 140 252 Z" fill="url(#sec50)" stroke="#c084fc" stroke-width="2" />
+
+              <!-- Сектор 2: 180°..288° (30%, левый нижний сектор) = 50 CoinTag -->
+              <path d="M 140 140 L 140 252 A 112 112 0 0 1 33.5 105.4 Z" fill="url(#sec30)" stroke="#c084fc" stroke-width="2" />
+
+              <!-- Сектор 3: 288°..360° (20%, верхний левый сектор) = 🧸 Мишка -->
+              <path d="M 140 140 L 33.5 105.4 A 112 112 0 0 1 140 28 Z" fill="url(#sec20)" stroke="#c084fc" stroke-width="2" />
+
+              <!-- Декоративные заклёпки по ободу -->
+              <circle cx="140" cy="14" r="5" fill="#e9d5ff" />
+              <circle cx="249" cy="77" r="5" fill="#e9d5ff" />
+              <circle cx="249" cy="203" r="5" fill="#e9d5ff" />
+              <circle cx="140" cy="266" r="5" fill="#e9d5ff" />
+              <circle cx="31" cy="203" r="5" fill="#e9d5ff" />
+              <circle cx="31" cy="77" r="5" fill="#e9d5ff" />
+
+              <!-- Подписи в центре каждого сектора -->
+              <text x="192" y="144" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle">25 CoinTag</text>
+              <text x="104" y="202" fill="#f3e8ff" font-size="13" font-weight="800" text-anchor="middle">50 CoinTag</text>
+              <text x="108" y="84" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle">🧸 Мишка</text>
+            </svg>
           </div>
-          <div class="wheel-center">✨</div>
+          <div class="wheel-center-hub">
+            <div class="wheel-center-arrow"></div>
+            <div class="wheel-center-dot">✨</div>
+          </div>
         </div>
 
         <div class="legend-list">
           <div class="legend-item">
-            <span><i class="dot" style="background:#9333ea;box-shadow:0 0 8px #a855f7;"></i>Большой сектор — <b>25 CoinTag</b></span>
+            <span><i class="dot" style="background:#7e22ce;box-shadow:0 0 8px #c084fc;"></i>Большой сектор — <b>25 CoinTag</b></span>
             <span class="drop-chance">50%</span>
           </div>
           <div class="legend-item">
-            <span><i class="dot" style="background:#7e22ce;box-shadow:0 0 8px #c084fc;"></i>Средний сектор — <b>50 CoinTag</b></span>
+            <span><i class="dot" style="background:#52525b;box-shadow:0 0 8px #a1a1aa;"></i>Средний сектор — <b>50 CoinTag</b></span>
             <span class="drop-chance">30%</span>
           </div>
           <div class="legend-item">
-            <span><i class="dot" style="background:#c084fc;box-shadow:0 0 8px #e9d5ff;"></i>Малый сектор — <b>🧸 Мишка</b></span>
+            <span><i class="dot" style="background:#9333ea;box-shadow:0 0 8px #e9d5ff;"></i>Малый сектор — <b>🧸 Мишка</b></span>
             <span class="drop-chance">20%</span>
           </div>
         </div>
@@ -942,16 +1005,58 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📦 Обычный кейс</div>
-          <div class="price-tag">15 ★</div>
+          <div class="card-title">🧳 Обычный кейс</div>
+          <div class="price-tag" id="casePriceBadge">15 ★</div>
         </div>
         <div class="card-desc">
-          Купи кейс за 15 ★ и нажми кнопку открытия — над коробкой прокрутится лента с призами.
+          Нажми открыть — чемодан раскроется с анимацией, прокрутится лента призов, а после фиксации дропа закроется.
         </div>
 
-        <div class="case-box-visual">
-          <div class="case-emoji-hero" id="caseBoxIcon">🎁</div>
-          <div class="case-caption" id="caseStatusText">Готов к открытию</div>
+        <!-- Чемодан-кейс (закрыт по умолчанию -> открывается при старте -> закрывается по завершении) -->
+        <div class="case-suitcase-stage" id="caseSuitcaseStage">
+          <svg class="suitcase-svg" viewBox="0 0 210 156" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="caseShell" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3f3f46" />
+                <stop offset="100%" stop-color="#18181b" />
+              </linearGradient>
+              <linearGradient id="caseLidGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#6d28d9" />
+                <stop offset="100%" stop-color="#27272a" />
+              </linearGradient>
+              <linearGradient id="caseInside" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e1b4b" />
+                <stop offset="100%" stop-color="#09090b" />
+              </linearGradient>
+            </defs>
+
+            <!-- Откинутая открытая крышка (появляется с анимацией при открытии) -->
+            <g class="suitcase-lid-group">
+              <rect x="30" y="10" width="150" height="74" rx="10" fill="url(#caseLidGrad)" stroke="#c084fc" stroke-width="2.5" />
+              <rect x="38" y="18" width="134" height="58" rx="6" fill="url(#caseInside)" stroke="#7e22ce" stroke-width="1.5" />
+              <!-- Верхние защёлки на откинутой крышке -->
+              <rect x="52" y="4" width="22" height="7" rx="3" fill="#d4d4d8" />
+              <rect x="136" y="4" width="22" height="7" rx="3" fill="#d4d4d8" />
+            </g>
+
+            <!-- Нижняя часть / корпус чемодана -->
+            <rect x="24" y="84" width="162" height="60" rx="10" fill="url(#caseShell)" stroke="#c084fc" stroke-width="2.5" />
+            <!-- Внутренняя ниша корпуса (видна когда чемодан открыт) -->
+            <rect x="34" y="90" width="142" height="22" rx="5" fill="url(#caseInside)" />
+
+            <!-- Закрытая крышка (видна в закрытом состоянии, уезжает/сворачивается при открытии) -->
+            <g class="suitcase-closed-lid">
+              <rect x="24" y="42" width="162" height="46" rx="10" fill="url(#caseLidGrad)" stroke="#c084fc" stroke-width="2.5" />
+              <line x1="26" y1="87" x2="184" y2="87" stroke="#e9d5ff" stroke-width="2" />
+            </g>
+
+            <!-- Замки и ручка по центру спереди -->
+            <rect x="46" y="94" width="18" height="12" rx="3" fill="#d4d4d8" stroke="#52525b" stroke-width="1.5" />
+            <rect x="146" y="94" width="18" height="12" rx="3" fill="#d4d4d8" stroke="#52525b" stroke-width="1.5" />
+            <path d="M 84 102 L 84 94 Q 84 88 90 88 L 120 88 Q 126 88 126 94 L 126 102" fill="none" stroke="#e4e4e7" stroke-width="4" stroke-linecap="round" />
+            <rect x="78" y="100" width="54" height="12" rx="6" fill="#d4d4d8" stroke="#3f3f46" stroke-width="1.5" />
+          </svg>
+          <div class="case-caption" id="caseStatusText">Чемодан закрыт — готов к открытию</div>
         </div>
 
         <div class="spinner-track-wrap">
@@ -1124,7 +1229,6 @@
     let availableSpins = Math.max(0, Number(params.get("spins")) || 0);
     let availableCases = Math.max(0, Number(params.get("cases")) || 0);
 
-    // Одноразовые токены для защиты от дюпов (выдаются ботом при списании крутки/кейса или приходят в query)
     let pendingFortuneToken = params.get("ftok") || "";
     let pendingCaseToken = params.get("ctok") || "";
     let pendingBearClaimed = false;
@@ -1175,7 +1279,7 @@
     const accessBanner = document.getElementById("accessBanner");
     if (isAdminUser) {
       accessBanner.classList.add("unlocked");
-      accessBanner.innerHTML = "⚡ <b>ADMIN MODE:</b> бесплатные крутки фортуны (999) и полный доступ.";
+      accessBanner.innerHTML = "⚡ <b>ADMIN MODE:</b> бесплатные крутки и кейсы (999) + полный доступ.";
     } else if (hasPremium) {
       accessBanner.classList.add("unlocked");
       accessBanner.innerHTML = "🔓 <b>PREMIUM активен:</b> вывод подарков доступен.";
@@ -1218,7 +1322,7 @@
       return list[list.length - 1];
     }
 
-    // 1A. КОЛЕСО ФОРТУНЫ
+    // 1A. КОЛЕСО ФОРТУНЫ (3 сектора по часовой от 0° сверху: 0..180° = 25 CoinTag, 180..288° = 50 CoinTag, 288..360° = 🧸 Мишка)
     const fortuneSectors = [
       { id: "coins_25", label: "25 CoinTag", emoji: "🪙", coins: 25, isBear: false, chance: 50, startDeg: 0, endDeg: 180 },
       { id: "coins_50", label: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 30, startDeg: 180, endDeg: 288 },
@@ -1235,8 +1339,8 @@
     const wheelClaimBearBtn = document.getElementById("wheelClaimBearBtn");
 
     if (isAdminUser) {
-      fortunePriceBadge.textContent = "FREE (ADMIN)";
-      buySpinBtn.textContent = "Получить бесплатные крутки (999)";
+      fortunePriceBadge.textContent = "FREE";
+      buySpinBtn.textContent = "Пополнить крутки (999 FREE)";
     }
 
     let currentWheelAngle = 0;
@@ -1318,7 +1422,7 @@
       openBotDeepLink(`claimbear_f_${tok}`);
     });
 
-    // 1B. ОБЫЧНЫЙ КЕЙС
+    // 1B. ОБЫЧНЫЙ КЕЙС (чемодан открывается с анимацией при старте и закрывается по завершении)
     const caseDrops = [
       { id: "coins_30", label: "30 CoinTag", short: "30 CoinTag", emoji: "🪙", coins: 30, isBear: false, chance: 45 },
       { id: "coins_50", label: "50 CoinTag", short: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 30 },
@@ -1327,14 +1431,20 @@
     ];
 
     const caseTrack = document.getElementById("caseTrack");
+    const casePriceBadge = document.getElementById("casePriceBadge");
     const buyCaseBtn = document.getElementById("buyCaseBtn");
     const openCaseBtn = document.getElementById("openCaseBtn");
     const casePrizeBox = document.getElementById("casePrizeBox");
     const casePrizeSticker = document.getElementById("casePrizeSticker");
     const casePrizeText = document.getElementById("casePrizeText");
     const caseClaimBearBtn = document.getElementById("caseClaimBearBtn");
-    const caseBoxIcon = document.getElementById("caseBoxIcon");
+    const caseSuitcaseStage = document.getElementById("caseSuitcaseStage");
     const caseStatusText = document.getElementById("caseStatusText");
+
+    if (isAdminUser) {
+      casePriceBadge.textContent = "FREE";
+      buyCaseBtn.textContent = "Пополнить кейсы (999 FREE)";
+    }
 
     const TILE_WIDTH = 82;
     const TILE_GAP = 10;
@@ -1373,6 +1483,10 @@
 
     buyCaseBtn.addEventListener("click", () => {
       if (caseOpening) return;
+      if (isAdminUser) {
+        openBotDeepLink("admin_free_cases");
+        return;
+      }
       openBotDeepLink("buy_case");
     });
 
@@ -1385,8 +1499,10 @@
       casePrizeBox.classList.remove("show");
       caseClaimBearBtn.style.display = "none";
       caseClaimBearBtn.disabled = false;
-      caseBoxIcon.classList.add("pop");
-      caseStatusText.textContent = "Крутится лента над коробкой...";
+
+      // Открываем чемодан с анимацией
+      caseSuitcaseStage.classList.add("is-open");
+      caseStatusText.textContent = "Чемодан открыт — крутится лента...";
 
       const prize = pickWeighted(caseDrops);
       buildCaseStrip(prize);
@@ -1410,8 +1526,9 @@
         const winTile = caseTrack.querySelector(`.strip-tile[data-index="${WIN_INDEX}"]`);
         if (winTile) winTile.classList.add("win");
 
-        caseBoxIcon.classList.remove("pop");
-        caseStatusText.textContent = "Дроп зафиксирован!";
+        // Закрываем чемодан с анимацией после завершения прокрутки
+        caseSuitcaseStage.classList.remove("is-open");
+        caseStatusText.textContent = "Дроп зафиксирован — чемодан закрыт";
 
         if (prize.isBear) {
           casePrizeSticker.textContent = "🎁";
