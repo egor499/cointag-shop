@@ -375,7 +375,6 @@
       box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
     }
 
-    /* 1A. Колесо фортуны */
     .wheel-stage {
       position: relative;
       width: 280px;
@@ -489,7 +488,6 @@
       text-shadow: 0 0 8px rgba(192, 132, 252, 0.5);
     }
 
-    /* 1B. Кейс-чемодан */
     .case-suitcase-stage {
       background: var(--gray-card-2);
       border: 1px solid rgba(168, 85, 247, 0.45);
@@ -686,7 +684,6 @@
       color: #ffffff;
     }
 
-    /* 2. Магазин подарков */
     .section-label {
       font-size: 13px;
       text-transform: uppercase;
@@ -818,7 +815,6 @@
       color: var(--text-muted);
     }
 
-    /* 3. Промокоды */
     .promo-row {
       display: flex;
       gap: 8px;
@@ -886,7 +882,6 @@
       color: #fee2e2;
     }
 
-    /* 4. Ивент */
     .event-stage {
       position: relative;
       min-height: 360px;
@@ -1003,6 +998,7 @@
         <div class="wheel-stage">
           <div class="wheel-top-cap"></div>
           <div class="fortune-wheel-rotator" id="fortuneWheel">
+            <!-- 70% = 252° (0..252), 25% = 90° (252..342), 5% = 18° (342..360) -->
             <svg class="wheel-svg" viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
@@ -1010,15 +1006,15 @@
                   <stop offset="50%" stop-color="#3f3f46" />
                   <stop offset="100%" stop-color="#18181b" />
                 </linearGradient>
-                <linearGradient id="secWhite50" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id="secWhite70" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#ffffff" />
                   <stop offset="100%" stop-color="#e2e8f0" />
                 </linearGradient>
-                <linearGradient id="secPurple30" x1="0" y1="1" x2="1" y2="0">
+                <linearGradient id="secPurple25" x1="0" y1="1" x2="1" y2="0">
                   <stop offset="0%" stop-color="#6d28d9" />
                   <stop offset="100%" stop-color="#9333ea" />
                 </linearGradient>
-                <linearGradient id="secBlack20" x1="1" y1="0" x2="0" y2="1">
+                <linearGradient id="secBlack5" x1="1" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#18181b" />
                   <stop offset="100%" stop-color="#050507" />
                 </linearGradient>
@@ -1027,9 +1023,12 @@
               <circle cx="140" cy="140" r="134" fill="url(#rimGrad)" stroke="#d8b4fe" stroke-width="3" />
               <circle cx="140" cy="140" r="114" fill="#18181b" stroke="#c084fc" stroke-width="2" />
 
-              <path d="M 140 140 L 140 28 A 112 112 0 0 1 140 252 Z" fill="url(#secWhite50)" stroke="#3f3f46" stroke-width="2" />
-              <path d="M 140 140 L 140 252 A 112 112 0 0 1 33.5 105.4 Z" fill="url(#secPurple30)" stroke="#e9d5ff" stroke-width="2" />
-              <path d="M 140 140 L 33.5 105.4 A 112 112 0 0 1 140 28 Z" fill="url(#secBlack20)" stroke="#c084fc" stroke-width="2" />
+              <!-- 25 CoinTag (70% -> 0°..252°) -->
+              <path d="M 140 140 L 140 28 A 112 112 0 1 1 33.5 174.6 Z" fill="url(#secWhite70)" stroke="#3f3f46" stroke-width="2" />
+              <!-- 50 CoinTag (25% -> 252°..342°) -->
+              <path d="M 140 140 L 33.5 174.6 A 112 112 0 0 1 105.4 33.5 Z" fill="url(#secPurple25)" stroke="#e9d5ff" stroke-width="2" />
+              <!-- 🧸 Мишка (5% -> 342°..360°) -->
+              <path d="M 140 140 L 105.4 33.5 A 112 112 0 0 1 140 28 Z" fill="url(#secBlack5)" stroke="#c084fc" stroke-width="2" />
 
               <circle cx="140" cy="14" r="5" fill="#f3e8ff" />
               <circle cx="249" cy="77" r="5" fill="#f3e8ff" />
@@ -1038,9 +1037,9 @@
               <circle cx="31" cy="203" r="5" fill="#f3e8ff" />
               <circle cx="31" cy="77" r="5" fill="#f3e8ff" />
 
-              <text x="192" y="144" fill="#18181b" font-size="13" font-weight="900" text-anchor="middle">25 CoinTag</text>
-              <text x="104" y="202" fill="#ffffff" font-size="13" font-weight="900" text-anchor="middle">50 CoinTag</text>
-              <text x="108" y="84" fill="#ffffff" font-size="13" font-weight="900" text-anchor="middle">🧸 Мишка</text>
+              <text x="192" y="152" fill="#18181b" font-size="13" font-weight="900" text-anchor="middle">25 CoinTag</text>
+              <text x="86" y="114" fill="#ffffff" font-size="12.5" font-weight="900" text-anchor="middle">50 CoinTag</text>
+              <text x="128" y="54" fill="#ffffff" font-size="11" font-weight="900" text-anchor="middle">🧸</text>
             </svg>
           </div>
           <div class="wheel-center-hub">
@@ -1052,15 +1051,15 @@
         <div class="legend-list">
           <div class="legend-item">
             <span><i class="dot" style="background:#ffffff;border:1px solid #52525b;"></i><b>25 CoinTag</b></span>
-            <span class="drop-chance">50%</span>
+            <span class="drop-chance">70%</span>
           </div>
           <div class="legend-item">
             <span><i class="dot" style="background:#9333ea;box-shadow:0 0 8px #c084fc;"></i><b>50 CoinTag</b></span>
-            <span class="drop-chance">30%</span>
+            <span class="drop-chance">25%</span>
           </div>
           <div class="legend-item">
             <span><i class="dot" style="background:#09090b;border:1px solid #c084fc;"></i><b>🧸 Мишка</b></span>
-            <span class="drop-chance">20%</span>
+            <span class="drop-chance">5%</span>
           </div>
         </div>
 
@@ -1146,15 +1145,15 @@
         <div class="drops-list">
           <div class="drop-row">
             <span>🪙 <b>30 CoinTag</b></span>
-            <span class="drop-chance">60%</span>
+            <span class="drop-chance">70%</span>
           </div>
           <div class="drop-row">
             <span>🪙 <b>50 CoinTag</b></span>
-            <span class="drop-chance">25%</span>
+            <span class="drop-chance">23%</span>
           </div>
           <div class="drop-row">
             <span>🧸 <b>Мишка</b></span>
-            <span class="drop-chance">14.9%</span>
+            <span class="drop-chance">6.9%</span>
           </div>
           <div class="drop-row">
             <span>💎 <b>500 CoinTag</b></span>
@@ -1731,19 +1730,20 @@
 
     /* ================= КОЛЕСО ФОРТУНЫ ================= */
     function pickWeighted(list) {
-      const r = Math.random() * 100;
+      const total = list.reduce((sum, item) => sum + Number(item.chance || 0), 0);
+      const r = Math.random() * total;
       let acc = 0;
       for (const item of list) {
-        acc += item.chance;
+        acc += Number(item.chance || 0);
         if (r <= acc) return item;
       }
       return list[list.length - 1];
     }
 
     const fortuneSectors = [
-      { id: "coins_25", label: "25 CoinTag", emoji: "🪙", coins: 25, isBear: false, chance: 50, startDeg: 0, endDeg: 180 },
-      { id: "coins_50", label: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 30, startDeg: 180, endDeg: 288 },
-      { id: "bear", label: "🧸 Мишка", emoji: "🧸", coins: 0, isBear: true, chance: 20, startDeg: 288, endDeg: 360 },
+      { id: "coins_25", label: "25 CoinTag", emoji: "🪙", coins: 25, isBear: false, chance: 70, startDeg: 0, endDeg: 252 },
+      { id: "coins_50", label: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 25, startDeg: 252, endDeg: 342 },
+      { id: "bear",     label: "🧸 Мишка",   emoji: "🧸", coins: 0,  isBear: true,  chance: 5,  startDeg: 342, endDeg: 360 },
     ];
 
     const fortuneWheel = document.getElementById("fortuneWheel");
@@ -1817,9 +1817,10 @@
       runWheelTickSequence(4150);
 
       const prize = pickWeighted(fortuneSectors);
-      const margin = 12;
+      const span = prize.endDeg - prize.startDeg;
+      const margin = Math.min(4, span * 0.15);
       const targetAngleInWheel =
-        prize.startDeg + margin + Math.random() * Math.max(4, (prize.endDeg - prize.startDeg) - margin * 2);
+        prize.startDeg + margin + Math.random() * Math.max(1, span - margin * 2);
 
       const desiredMod = (360 - targetAngleInWheel) % 360;
       const currentMod = ((currentWheelAngle % 360) + 360) % 360;
@@ -1858,10 +1859,10 @@
 
     /* ================= ОБЫЧНЫЙ КЕЙС ================= */
     const caseDrops = [
-      { id: "coins_30", label: "30 CoinTag", short: "30 CoinTag", emoji: "🪙", coins: 30, isBear: false, chance: 60 },
-      { id: "coins_50", label: "50 CoinTag", short: "50 CoinTag", emoji: "🪙", coins: 50, isBear: false, chance: 25 },
-      { id: "bear", label: "🧸 Мишка", short: "Мишка", emoji: "🧸", coins: 0, isBear: true, chance: 14.9 },
-      { id: "coins_500", label: "500 CoinTag", short: "500 CoinTag", emoji: "💎", coins: 500, isBear: false, chance: 0.1 },
+      { id: "coins_30",  label: "30 CoinTag",  short: "30 CoinTag",  emoji: "🪙", coins: 30,  isBear: false, chance: 70.0 },
+      { id: "coins_50",  label: "50 CoinTag",  short: "50 CoinTag",  emoji: "🪙", coins: 50,  isBear: false, chance: 23.0 },
+      { id: "bear",      label: "🧸 Мишка",    short: "Мишка",       emoji: "🧸", coins: 0,   isBear: true,  chance: 6.9  },
+      { id: "coins_500", label: "500 CoinTag", short: "500 CoinTag", emoji: "💎", coins: 500, isBear: false, chance: 0.1  },
     ];
 
     const caseTrack = document.getElementById("caseTrack");
