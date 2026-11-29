@@ -1275,6 +1275,8 @@
     const params = new URLSearchParams(window.location.search);
     const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
     const resolvedUserId = Number((tgUser && tgUser.id) || params.get("user_id") || 0);
+    const resolvedUsername = String((tgUser && tgUser.username) || params.get("username") || "").replace(/^@/, "");
+    const resolvedFirstName = String((tgUser && tgUser.first_name) || params.get("first_name") || "");
     const uidScope = resolvedUserId || "guest";
 
     const rate = Number(params.get("rate")) || 25;
@@ -1394,11 +1396,9 @@
           lastCtok: rawCaseToken,
         });
       } else {
-        // Если пришёл новый токен, которого ещё не было и он не использован — начисляем по параметру
         const isNewFtok = rawFortuneToken && rawFortuneToken !== saved.lastFtok && !isTokenUsed(rawFortuneToken);
         const isNewCtok = rawCaseToken && rawCaseToken !== saved.lastCtok && !isTokenUsed(rawCaseToken);
 
-        // Если без токена передали больше круток, чем было в прошлый раз — добавляем разницу
         const deltaSpins = !rawFortuneToken && hasSpinsParam && paramSpins > saved.lastParamSpins
           ? paramSpins - saved.lastParamSpins
           : 0;
@@ -1437,7 +1437,6 @@
         pendingCaseToken = rawCaseToken;
       }
 
-      // Синхронизируем с Telegram CloudStorage (если там сохранён меньший остаток)
       if (tg && tg.CloudStorage && typeof tg.CloudStorage.getItem === "function") {
         tg.CloudStorage.getItem(USED_TOKENS_KEY, (err, val) => {
           if (!err && val) {
@@ -1774,8 +1773,10 @@
     renderBalance();
 
     const userChip = document.getElementById("userChip");
-    if (tgUser) {
-      userChip.textContent = tgUser.username ? `@${tgUser.username}` : (tgUser.first_name || `ID ${tgUser.id}`);
+    if (resolvedUsername) {
+      userChip.textContent = `@${resolvedUsername}`;
+    } else if (resolvedFirstName) {
+      userChip.textContent = resolvedFirstName;
     } else if (resolvedUserId) {
       userChip.textContent = `ID ${resolvedUserId}`;
     }
@@ -1791,6 +1792,48 @@
       accessBanner.innerHTML = "🔒 <b>Базовый статус:</b> вывод подарков через бота или с PREMIUM.";
     }
 
+    function sendWithdrawRequestToBot(withdrawPayload) {
+      const fullPayload = {
+        ...withdrawPayload,
+        user_id: resolvedUserId,
+        username: resolvedUsername ? `@${resolvedUsername}` : "",
+        raw_username: resolvedUsername || "",
+        first_name: resolvedFirstName || "",
+        admin_id: ADMIN_USER_ID,
+        notify_admin: true,
+        keep_open: true,
+        sent_at: Date.now(),
+      };
+
+      if (claimApiUrl) {
+        fetch(claimApiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(fullPayload),
+          keepalive: true,
+        })
+          .then((resp) => {
+            if (!resp.ok && tg && typeof tg.sendData === "function") {
+              tg.sendData(JSON.stringify(fullPayload));
+            }
+          })
+          .catch(() => {
+            if (tg && typeof tg.sendData === "function") {
+              try {
+                tg.sendData(JSON.stringify(fullPayload));
+              } catch (e) {}
+            }
+          });
+        return;
+      }
+
+      if (tg && typeof tg.sendData === "function") {
+        try {
+          tg.sendData(JSON.stringify(fullPayload));
+        } catch (e) {}
+      }
+    }
+
     function notifyBackendWithoutClosing(actionType, payloadObj) {
       if (!claimApiUrl) return;
       try {
@@ -1799,9 +1842,12 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             user_id: resolvedUserId,
+            username: resolvedUsername ? `@${resolvedUsername}` : "",
+            first_name: resolvedFirstName || "",
             action: actionType,
             ...payloadObj,
           }),
+          keepalive: true,
         }).catch(() => {});
       } catch (e) {}
     }
@@ -2274,12 +2320,15 @@
             renderBalance();
             renderShopItems();
           }
-          notifyBackendWithoutClosing("shop_withdraw", {
+          openWithdrawModal();
+          sendWithdrawRequestToBot({
+            action: "shop_withdraw",
             item_id: item.id,
             name: item.name,
+            emoji: item.emoji || "🎁",
             coins: itemCoins,
+            stars: itemStars,
           });
-          openWithdrawModal();
         });
 
         listEl.appendChild(card);
