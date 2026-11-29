@@ -1279,16 +1279,18 @@
     const resolvedFirstName = String((tgUser && tgUser.first_name) || params.get("first_name") || "");
     const uidScope = resolvedUserId || "guest";
 
-    const rate = Number(params.get("rate")) || 25;
-    let coins = Number(params.get("coins")) || 0;
+    const rate = Math.max(1, Number(params.get("rate")) || 25);
+    let coins = Math.max(0, Math.floor(Number(params.get("coins")) || 0));
     const hasPremium = params.get("has_premium") === "1" || resolvedUserId === ADMIN_USER_ID;
     const isAdminUser = resolvedUserId === ADMIN_USER_ID;
     const botUsername = (params.get("bot") || "LarplBot").replace(/^@/, "");
-    const claimApiUrl = params.get("api_url") || "";
+    const claimApiUrl = (params.get("api_url") || "").trim();
+    const closeOnWithdraw = params.get("close_on_withdraw") !== "0";
 
-    /* ================= ЗАЩИТА ОТ ПОВТОРНОГО ИСПОЛЬЗОВАНИЯ КРУТОК / КЕЙСОВ ================= */
-    const SPIN_STATE_KEY = `cointag_spin_state_${uidScope}`;
-    const USED_TOKENS_KEY = `cointag_used_tokens_${uidScope}`;
+    /* ================= ЗАЩИТА ОТ ДЮПА КРУТОК / КЕЙСОВ И НАКРУТОК ================= */
+    const SPIN_STATE_KEY = `cointag_spin_state_v2_${uidScope}`;
+    const USED_TOKENS_KEY = `cointag_used_tokens_v2_${uidScope}`;
+    const SESSION_ID = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
     const paramSpins = Math.max(0, Math.floor(Number(params.get("spins")) || 0));
     const paramCases = Math.max(0, Math.floor(Number(params.get("cases")) || 0));
@@ -1296,6 +1298,14 @@
     const rawCaseToken = (params.get("ctok") || "").trim();
 
     const usedTokens = new Set();
+    let lastAntiSpamAt = 0;
+
+    function passAntiSpam(minGapMs = 350) {
+      const now = Date.now();
+      if (now - lastAntiSpamAt < minGapMs) return false;
+      lastAntiSpamAt = now;
+      return true;
+    }
 
     function loadUsedTokensSync() {
       try {
@@ -1309,7 +1319,7 @@
     }
 
     function saveUsedTokens() {
-      const arr = [...usedTokens].slice(-200);
+      const arr = [...usedTokens].slice(-300);
       try {
         localStorage.setItem(USED_TOKENS_KEY, JSON.stringify(arr));
       } catch (e) {}
@@ -1339,10 +1349,13 @@
         return {
           spins: Math.max(0, Math.floor(Number(parsed.spins) || 0)),
           cases: Math.max(0, Math.floor(Number(parsed.cases) || 0)),
+          spentSpins: Math.max(0, Math.floor(Number(parsed.spentSpins) || 0)),
+          spentCases: Math.max(0, Math.floor(Number(parsed.spentCases) || 0)),
           lastParamSpins: Math.max(0, Math.floor(Number(parsed.lastParamSpins) || 0)),
           lastParamCases: Math.max(0, Math.floor(Number(parsed.lastParamCases) || 0)),
           lastFtok: String(parsed.lastFtok || ""),
           lastCtok: String(parsed.lastCtok || ""),
+          updatedAt: Number(parsed.updatedAt || 0),
         };
       } catch (e) {
         return null;
@@ -1357,10 +1370,13 @@
       const payload = {
         spins: safeSpins,
         cases: safeCases,
+        spentSpins: extraMeta.spentSpins !== undefined ? Math.max(0, extraMeta.spentSpins) : (prev.spentSpins || 0),
+        spentCases: extraMeta.spentCases !== undefined ? Math.max(0, extraMeta.spentCases) : (prev.spentCases || 0),
         lastParamSpins: extraMeta.lastParamSpins !== undefined ? extraMeta.lastParamSpins : (prev.lastParamSpins || 0),
         lastParamCases: extraMeta.lastParamCases !== undefined ? extraMeta.lastParamCases : (prev.lastParamCases || 0),
         lastFtok: extraMeta.lastFtok !== undefined ? extraMeta.lastFtok : (prev.lastFtok || ""),
         lastCtok: extraMeta.lastCtok !== undefined ? extraMeta.lastCtok : (prev.lastCtok || ""),
+        updatedAt: Date.now(),
       };
 
       try {
@@ -1378,6 +1394,8 @@
 
     let availableSpins = Infinity;
     let availableCases = Infinity;
+    let spentSpinsCount = 0;
+    let spentCasesCount = 0;
     let pendingFortuneToken = "";
     let pendingCaseToken = "";
 
@@ -1389,13 +1407,20 @@
       if (!saved) {
         availableSpins = paramSpins;
         availableCases = paramCases;
+        spentSpinsCount = 0;
+        spentCasesCount = 0;
         writeSpinState(availableSpins, availableCases, {
+          spentSpins: 0,
+          spentCases: 0,
           lastParamSpins: paramSpins,
           lastParamCases: paramCases,
           lastFtok: rawFortuneToken,
           lastCtok: rawCaseToken,
         });
       } else {
+        spentSpinsCount = saved.spentSpins || 0;
+        spentCasesCount = saved.spentCases || 0;
+
         const isNewFtok = rawFortuneToken && rawFortuneToken !== saved.lastFtok && !isTokenUsed(rawFortuneToken);
         const isNewCtok = rawCaseToken && rawCaseToken !== saved.lastCtok && !isTokenUsed(rawCaseToken);
 
@@ -1407,22 +1432,28 @@
           : 0;
 
         if (isNewFtok) {
-          availableSpins = Math.max(saved.spins, paramSpins);
+          availableSpins = Math.max(0, paramSpins);
         } else if (deltaSpins > 0) {
-          availableSpins = saved.spins + deltaSpins;
+          availableSpins = Math.max(0, saved.spins + deltaSpins);
+        } else if (hasSpinsParam) {
+          availableSpins = Math.max(0, Math.min(saved.spins, paramSpins));
         } else {
-          availableSpins = saved.spins;
+          availableSpins = Math.max(0, saved.spins);
         }
 
         if (isNewCtok) {
-          availableCases = Math.max(saved.cases, paramCases);
+          availableCases = Math.max(0, paramCases);
         } else if (deltaCases > 0) {
-          availableCases = saved.cases + deltaCases;
+          availableCases = Math.max(0, saved.cases + deltaCases);
+        } else if (hasCasesParam) {
+          availableCases = Math.max(0, Math.min(saved.cases, paramCases));
         } else {
-          availableCases = saved.cases;
+          availableCases = Math.max(0, saved.cases);
         }
 
         writeSpinState(availableSpins, availableCases, {
+          spentSpins: spentSpinsCount,
+          spentCases: spentCasesCount,
           lastParamSpins: hasSpinsParam ? paramSpins : saved.lastParamSpins,
           lastParamCases: hasCasesParam ? paramCases : saved.lastParamCases,
           lastFtok: rawFortuneToken || saved.lastFtok,
@@ -1452,19 +1483,24 @@
             try {
               const cloud = JSON.parse(val);
               if (cloud && typeof cloud.spins === "number" && typeof cloud.cases === "number") {
-                const sameAsCurrentBatch =
-                  (cloud.lastFtok || "") === (rawFortuneToken || "") &&
-                  (cloud.lastCtok || "") === (rawCaseToken || "") &&
-                  Number(cloud.lastParamSpins || 0) === paramSpins &&
-                  Number(cloud.lastParamCases || 0) === paramCases;
+                const cloudSpins = Math.max(0, Math.floor(cloud.spins));
+                const cloudCases = Math.max(0, Math.floor(cloud.cases));
+                const cloudSpentSpins = Math.max(0, Math.floor(cloud.spentSpins || 0));
+                const cloudSpentCases = Math.max(0, Math.floor(cloud.spentCases || 0));
 
-                if (sameAsCurrentBatch) {
-                  availableSpins = Math.min(availableSpins, Math.max(0, Math.floor(cloud.spins)));
-                  availableCases = Math.min(availableCases, Math.max(0, Math.floor(cloud.cases)));
-                  writeSpinState(availableSpins, availableCases);
-                  if (typeof updateSpinButtons === "function") updateSpinButtons();
-                  if (typeof updateCaseButtons === "function") updateCaseButtons();
-                }
+                spentSpinsCount = Math.max(spentSpinsCount, cloudSpentSpins);
+                spentCasesCount = Math.max(spentCasesCount, cloudSpentCases);
+
+                // Никогда не увеличиваем остаток при перезаходе за счёт старого облака
+                availableSpins = Math.min(availableSpins, cloudSpins);
+                availableCases = Math.min(availableCases, cloudCases);
+
+                writeSpinState(availableSpins, availableCases, {
+                  spentSpins: spentSpinsCount,
+                  spentCases: spentCasesCount,
+                });
+                if (typeof updateSpinButtons === "function") updateSpinButtons();
+                if (typeof updateCaseButtons === "function") updateCaseButtons();
               }
             } catch (e) {}
           }
@@ -1766,6 +1802,7 @@
 
     const balanceEl = document.getElementById("balanceValue");
     function renderBalance() {
+      coins = Math.max(0, Math.floor(Number(coins) || 0));
       balanceEl.textContent = `${coins.toLocaleString("ru-RU")} CoinTag`;
     }
 
@@ -1792,36 +1829,64 @@
       accessBanner.innerHTML = "🔒 <b>Базовый статус:</b> вывод подарков через бота или с PREMIUM.";
     }
 
-    function sendWithdrawRequestToBot(withdrawPayload) {
-      const fullPayload = {
-        ...withdrawPayload,
+    const sentPayloadIds = new Set();
+
+    function buildEnvelope(actionType, payloadObj) {
+      const nonce = `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      return {
+        ...payloadObj,
+        action: actionType,
+        nonce,
+        session_id: SESSION_ID,
         user_id: resolvedUserId,
         username: resolvedUsername ? `@${resolvedUsername}` : "",
         raw_username: resolvedUsername || "",
         first_name: resolvedFirstName || "",
         admin_id: ADMIN_USER_ID,
-        notify_admin: true,
-        keep_open: true,
         sent_at: Date.now(),
       };
+    }
+
+    function sendPayloadToBot(actionType, payloadObj, options = {}) {
+      const shouldClose = Boolean(options.closeApp);
+      const dedupKey = payloadObj && payloadObj.token ? `${actionType}:${payloadObj.token}` : "";
+      if (dedupKey && sentPayloadIds.has(dedupKey)) {
+        if (shouldClose && tg && typeof tg.close === "function") {
+          setTimeout(() => tg.close(), 120);
+        }
+        return;
+      }
+      if (dedupKey) {
+        sentPayloadIds.add(dedupKey);
+      }
+
+      const envelope = buildEnvelope(actionType, payloadObj);
 
       if (claimApiUrl) {
         fetch(claimApiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(fullPayload),
+          body: JSON.stringify(envelope),
           keepalive: true,
         })
           .then((resp) => {
             if (!resp.ok && tg && typeof tg.sendData === "function") {
-              tg.sendData(JSON.stringify(fullPayload));
+              try {
+                tg.sendData(JSON.stringify(envelope));
+              } catch (e) {}
+            }
+            if (shouldClose && tg && typeof tg.close === "function") {
+              setTimeout(() => tg.close(), 140);
             }
           })
           .catch(() => {
             if (tg && typeof tg.sendData === "function") {
               try {
-                tg.sendData(JSON.stringify(fullPayload));
+                tg.sendData(JSON.stringify(envelope));
               } catch (e) {}
+            }
+            if (shouldClose && tg && typeof tg.close === "function") {
+              setTimeout(() => tg.close(), 140);
             }
           });
         return;
@@ -1829,27 +1894,29 @@
 
       if (tg && typeof tg.sendData === "function") {
         try {
-          tg.sendData(JSON.stringify(fullPayload));
+          tg.sendData(JSON.stringify(envelope));
         } catch (e) {}
       }
+      if (shouldClose && tg && typeof tg.close === "function") {
+        setTimeout(() => tg.close(), 160);
+      }
+    }
+
+    function sendWithdrawRequestToBot(withdrawPayload) {
+      sendPayloadToBot(
+        "shop_withdraw",
+        {
+          ...withdrawPayload,
+          notify_admin: true,
+          close_on_withdraw: closeOnWithdraw ? 1 : 0,
+        },
+        { closeApp: closeOnWithdraw }
+      );
     }
 
     function notifyBackendWithoutClosing(actionType, payloadObj) {
       if (!claimApiUrl) return;
-      try {
-        fetch(claimApiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: resolvedUserId,
-            username: resolvedUsername ? `@${resolvedUsername}` : "",
-            first_name: resolvedFirstName || "",
-            action: actionType,
-            ...payloadObj,
-          }),
-          keepalive: true,
-        }).catch(() => {});
-      } catch (e) {}
+      sendPayloadToBot(actionType, payloadObj, { closeApp: false });
     }
 
     /* ================= МОДАЛКА ВЫВОДА ПОДАРКА ================= */
@@ -1864,6 +1931,9 @@
     withdrawModalOkBtn.addEventListener("click", () => {
       withdrawModalBackdrop.classList.remove("show");
       SoundEngine.playTick(1.1, 0.04);
+      if (closeOnWithdraw && tg && typeof tg.close === "function") {
+        setTimeout(() => tg.close(), 80);
+      }
     });
 
     function claimBearAndClose(sourceType, token) {
@@ -1993,14 +2063,14 @@
       const safeSpins = isAdminUser ? Infinity : Math.max(0, Math.floor(Number(availableSpins) || 0));
       const labelCount = isAdminUser ? "∞" : String(safeSpins);
       openSpinBtn.textContent = `Открыть (${labelCount})`;
-      openSpinBtn.disabled = wheelSpinning || (!isAdminUser && safeSpins <= 0);
-      buySpinBtn.disabled = wheelSpinning;
+      openSpinBtn.disabled = wheelSpinning || caseOpening || (!isAdminUser && safeSpins <= 0);
+      buySpinBtn.disabled = wheelSpinning || caseOpening;
     }
 
     updateSpinButtons();
 
     buySpinBtn.addEventListener("click", () => {
-      if (wheelSpinning || isAdminUser) return;
+      if (wheelSpinning || caseOpening || isAdminUser || !passAntiSpam(400)) return;
       SoundEngine.playTick(1.2, 0.05);
       const deepLink = `https://t.me/${botUsername}?start=buy_fortune`;
       if (tg && typeof tg.openTelegramLink === "function") {
@@ -2031,7 +2101,7 @@
     }
 
     openSpinBtn.addEventListener("click", () => {
-      if (wheelSpinning || (!isAdminUser && availableSpins <= 0)) {
+      if (!passAntiSpam(400) || wheelSpinning || caseOpening || (!isAdminUser && availableSpins <= 0)) {
         updateSpinButtons();
         SoundEngine.playError();
         return;
@@ -2041,22 +2111,24 @@
       if (activeToken && isTokenUsed(activeToken)) {
         availableSpins = 0;
         pendingFortuneToken = "";
-        writeSpinState(0, availableCases);
+        writeSpinState(0, availableCases, { spentSpins: spentSpinsCount });
         updateSpinButtons();
         SoundEngine.playError();
         return;
       }
 
       wheelSpinning = true;
+      const claimToken = activeToken || `f_${uidScope}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
       if (!isAdminUser) {
         availableSpins = Math.max(0, availableSpins - 1);
-        writeSpinState(availableSpins, availableCases);
+        spentSpinsCount += 1;
+        writeSpinState(availableSpins, availableCases, { spentSpins: spentSpinsCount });
       }
-      if (activeToken) {
-        markTokenUsed(activeToken);
-        pendingFortuneToken = "";
-      }
+      markTokenUsed(claimToken);
+      pendingFortuneToken = "";
       updateSpinButtons();
+
       wheelPrizeBox.classList.remove("show");
       SoundEngine.playCaseOpen();
       runWheelTickSequence(4150);
@@ -2075,8 +2147,6 @@
       const extraSpins = 6 * 360;
       currentWheelAngle += extraSpins + delta;
       fortuneWheel.style.transform = `rotate(${currentWheelAngle}deg)`;
-
-      const claimToken = activeToken || `f_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       setTimeout(() => {
         if (prize.isBear) {
@@ -2098,6 +2168,7 @@
         }
         wheelSpinning = false;
         updateSpinButtons();
+        updateCaseButtons();
       }, 4250);
     });
 
@@ -2134,8 +2205,8 @@
       const safeCases = isAdminUser ? Infinity : Math.max(0, Math.floor(Number(availableCases) || 0));
       const labelCount = isAdminUser ? "∞" : String(safeCases);
       openCaseBtn.textContent = `Открыть (${labelCount})`;
-      openCaseBtn.disabled = caseOpening || (!isAdminUser && safeCases <= 0);
-      buyCaseBtn.disabled = caseOpening;
+      openCaseBtn.disabled = caseOpening || wheelSpinning || (!isAdminUser && safeCases <= 0);
+      buyCaseBtn.disabled = caseOpening || wheelSpinning;
     }
 
     updateCaseButtons();
@@ -2161,7 +2232,7 @@
     buildCaseStrip(caseDrops[0]);
 
     buyCaseBtn.addEventListener("click", () => {
-      if (caseOpening || isAdminUser) return;
+      if (caseOpening || wheelSpinning || isAdminUser || !passAntiSpam(400)) return;
       SoundEngine.playTick(1.2, 0.05);
       const deepLink = `https://t.me/${botUsername}?start=buy_case`;
       if (tg && typeof tg.openTelegramLink === "function") {
@@ -2192,7 +2263,7 @@
     }
 
     openCaseBtn.addEventListener("click", () => {
-      if (caseOpening || (!isAdminUser && availableCases <= 0)) {
+      if (!passAntiSpam(400) || caseOpening || wheelSpinning || (!isAdminUser && availableCases <= 0)) {
         updateCaseButtons();
         SoundEngine.playError();
         return;
@@ -2202,24 +2273,26 @@
       if (activeToken && isTokenUsed(activeToken)) {
         availableCases = 0;
         pendingCaseToken = "";
-        writeSpinState(availableSpins, 0);
+        writeSpinState(availableSpins, 0, { spentCases: spentCasesCount });
         updateCaseButtons();
         SoundEngine.playError();
         return;
       }
 
       caseOpening = true;
+      const claimToken = activeToken || `c_${uidScope}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
       if (!isAdminUser) {
         availableCases = Math.max(0, availableCases - 1);
-        writeSpinState(availableSpins, availableCases);
+        spentCasesCount += 1;
+        writeSpinState(availableSpins, availableCases, { spentCases: spentCasesCount });
       }
-      if (activeToken) {
-        markTokenUsed(activeToken);
-        pendingCaseToken = "";
-      }
+      markTokenUsed(claimToken);
+      pendingCaseToken = "";
       updateCaseButtons();
-      casePrizeBox.classList.remove("show");
+      updateSpinButtons();
 
+      casePrizeBox.classList.remove("show");
       caseSuitcaseStage.classList.add("is-open");
       SoundEngine.playCaseOpen();
       runCaseTickSequence(3750);
@@ -2238,8 +2311,6 @@
           caseTrack.style.transform = `translateX(-${targetTranslate}px)`;
         });
       });
-
-      const claimToken = activeToken || `c_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       setTimeout(() => {
         const winTile = caseTrack.querySelector(`.strip-tile[data-index="${WIN_INDEX}"]`);
@@ -2267,19 +2338,21 @@
 
         caseOpening = false;
         updateCaseButtons();
+        updateSpinButtons();
       }, 3880);
     });
 
     /* ================= МАГАЗИН ПОДАРКОВ ================= */
     const listEl = document.getElementById("itemsList");
+    let withdrawInFlight = false;
 
     function renderShopItems() {
       listEl.innerHTML = "";
       items.forEach((item) => {
-        const itemCoins = Number(item.coins) || (Number(item.stars) || 0) * rate;
-        const itemStars = Number(item.stars) || Math.round(itemCoins / rate);
+        const itemCoins = Math.max(1, Number(item.coins) || (Number(item.stars) || 0) * rate);
+        const itemStars = Math.max(1, Number(item.stars) || Math.round(itemCoins / rate));
         const enoughCoins = coins >= itemCoins;
-        const canBuy = enoughCoins && (hasPremium || isAdminUser);
+        const canBuy = !withdrawInFlight && enoughCoins && (hasPremium || isAdminUser);
 
         let badgeText = "Доступно к выводу";
         if (!(hasPremium || isAdminUser)) {
@@ -2311,23 +2384,24 @@
 
         const btn = card.querySelector(".buy-btn");
         btn.addEventListener("click", () => {
-          if (!canBuy) {
+          if (!passAntiSpam(500) || withdrawInFlight || !canBuy) {
             SoundEngine.playError();
             return;
           }
+          withdrawInFlight = true;
           if (!isAdminUser) {
             coins = Math.max(0, coins - itemCoins);
-            renderBalance();
-            renderShopItems();
           }
+          renderBalance();
+          renderShopItems();
           openWithdrawModal();
           sendWithdrawRequestToBot({
-            action: "shop_withdraw",
             item_id: item.id,
             name: item.name,
             emoji: item.emoji || "🎁",
             coins: itemCoins,
             stars: itemStars,
+            token: `wd_${uidScope}_${item.id}_${Date.now()}`,
           });
         });
 
@@ -2344,7 +2418,8 @@
     const usedPromos = new Set();
 
     const uidForPromo = resolvedUserId || "guest";
-    const promoStorageKey = `cointag_used_promos_${uidForPromo}`;
+    const promoStorageKey = `cointag_used_promos_v2_${uidForPromo}`;
+    let promoBusy = false;
 
     function loadUsedPromos(callback) {
       try {
@@ -2394,32 +2469,45 @@
     }
 
     applyPromoBtn.addEventListener("click", () => {
-      const code = (promoInput.value || "").trim().toUpperCase();
-      if (!code) {
-        SoundEngine.playError();
-        showPromoMsg("Введите промокод.", false);
-        return;
-      }
+      if (!passAntiSpam(400) || promoBusy) return;
+      promoBusy = true;
+      applyPromoBtn.disabled = true;
 
-      if (code === "SUPER") {
-        if (usedPromos.has("SUPER")) {
+      try {
+        const code = (promoInput.value || "").trim().toUpperCase();
+        if (!code) {
           SoundEngine.playError();
-          showPromoMsg("Промокод SUPER уже активирован.", false);
+          showPromoMsg("Введите промокод.", false);
           return;
         }
-        usedPromos.add("SUPER");
-        saveUsedPromos();
-        coins += 10;
-        renderBalance();
-        renderShopItems();
-        showCoinToast(10);
-        SoundEngine.playWin(false);
-        promoInput.value = "";
-        showPromoMsg("✅ Промокод SUPER активирован! Начислено +10 CoinTag.", true);
-        notifyBackendWithoutClosing("claim_promo", { code: "SUPER", amount: 10 });
-      } else {
-        SoundEngine.playError();
-        showPromoMsg("❌ Неверный или неактивный промокод.", false);
+
+        if (code === "SUPER") {
+          if (usedPromos.has("SUPER")) {
+            SoundEngine.playError();
+            showPromoMsg("Промокод SUPER уже активирован.", false);
+            return;
+          }
+          usedPromos.add("SUPER");
+          saveUsedPromos();
+          coins += 10;
+          renderBalance();
+          renderShopItems();
+          showCoinToast(10);
+          SoundEngine.playWin(false);
+          promoInput.value = "";
+          showPromoMsg("✅ Промокод SUPER активирован! Начислено +10 CoinTag.", true);
+          notifyBackendWithoutClosing("claim_promo", {
+            code: "SUPER",
+            amount: 10,
+            token: `promo_SUPER_${uidForPromo}`,
+          });
+        } else {
+          SoundEngine.playError();
+          showPromoMsg("❌ Неверный или неактивный промокод.", false);
+        }
+      } finally {
+        promoBusy = false;
+        applyPromoBtn.disabled = false;
       }
     });
 
