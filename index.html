@@ -998,7 +998,6 @@
         <div class="wheel-stage">
           <div class="wheel-top-cap"></div>
           <div class="fortune-wheel-rotator" id="fortuneWheel">
-            <!-- 70% = 252° (0..252), 25% = 90° (252..342), 5% = 18° (342..360) -->
             <svg class="wheel-svg" viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
@@ -1023,11 +1022,8 @@
               <circle cx="140" cy="140" r="134" fill="url(#rimGrad)" stroke="#d8b4fe" stroke-width="3" />
               <circle cx="140" cy="140" r="114" fill="#18181b" stroke="#c084fc" stroke-width="2" />
 
-              <!-- 25 CoinTag (70% -> 0°..252°) -->
               <path d="M 140 140 L 140 28 A 112 112 0 1 1 33.5 174.6 Z" fill="url(#secWhite70)" stroke="#3f3f46" stroke-width="2" />
-              <!-- 50 CoinTag (25% -> 252°..342°) -->
               <path d="M 140 140 L 33.5 174.6 A 112 112 0 0 1 105.4 33.5 Z" fill="url(#secPurple25)" stroke="#e9d5ff" stroke-width="2" />
-              <!-- 🧸 Мишка (5% -> 342°..360°) -->
               <path d="M 140 140 L 105.4 33.5 A 112 112 0 0 1 140 28 Z" fill="url(#secBlack5)" stroke="#c084fc" stroke-width="2" />
 
               <circle cx="140" cy="14" r="5" fill="#f3e8ff" />
@@ -1279,6 +1275,7 @@
     const params = new URLSearchParams(window.location.search);
     const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
     const resolvedUserId = Number((tgUser && tgUser.id) || params.get("user_id") || 0);
+    const uidScope = resolvedUserId || "guest";
 
     const rate = Number(params.get("rate")) || 25;
     let coins = Number(params.get("coins")) || 0;
@@ -1287,11 +1284,194 @@
     const botUsername = (params.get("bot") || "LarplBot").replace(/^@/, "");
     const claimApiUrl = params.get("api_url") || "";
 
-    let availableSpins = isAdminUser ? Infinity : Math.max(0, Number(params.get("spins")) || 0);
-    let availableCases = isAdminUser ? Infinity : Math.max(0, Number(params.get("cases")) || 0);
+    /* ================= ЗАЩИТА ОТ ПОВТОРНОГО ИСПОЛЬЗОВАНИЯ КРУТОК / КЕЙСОВ ================= */
+    const SPIN_STATE_KEY = `cointag_spin_state_${uidScope}`;
+    const USED_TOKENS_KEY = `cointag_used_tokens_${uidScope}`;
 
-    let pendingFortuneToken = params.get("ftok") || "";
-    let pendingCaseToken = params.get("ctok") || "";
+    const paramSpins = Math.max(0, Math.floor(Number(params.get("spins")) || 0));
+    const paramCases = Math.max(0, Math.floor(Number(params.get("cases")) || 0));
+    const rawFortuneToken = (params.get("ftok") || "").trim();
+    const rawCaseToken = (params.get("ctok") || "").trim();
+
+    const usedTokens = new Set();
+
+    function loadUsedTokensSync() {
+      try {
+        const raw = localStorage.getItem(USED_TOKENS_KEY);
+        if (raw) {
+          JSON.parse(raw).forEach((t) => {
+            if (t) usedTokens.add(String(t));
+          });
+        }
+      } catch (e) {}
+    }
+
+    function saveUsedTokens() {
+      const arr = [...usedTokens].slice(-200);
+      try {
+        localStorage.setItem(USED_TOKENS_KEY, JSON.stringify(arr));
+      } catch (e) {}
+      if (tg && tg.CloudStorage && typeof tg.CloudStorage.setItem === "function") {
+        try {
+          tg.CloudStorage.setItem(USED_TOKENS_KEY, JSON.stringify(arr));
+        } catch (e) {}
+      }
+    }
+
+    function markTokenUsed(token) {
+      if (!token) return;
+      usedTokens.add(String(token));
+      saveUsedTokens();
+    }
+
+    function isTokenUsed(token) {
+      return Boolean(token && usedTokens.has(String(token)));
+    }
+
+    function readSavedSpinStateSync() {
+      try {
+        const raw = localStorage.getItem(SPIN_STATE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        return {
+          spins: Math.max(0, Math.floor(Number(parsed.spins) || 0)),
+          cases: Math.max(0, Math.floor(Number(parsed.cases) || 0)),
+          lastParamSpins: Math.max(0, Math.floor(Number(parsed.lastParamSpins) || 0)),
+          lastParamCases: Math.max(0, Math.floor(Number(parsed.lastParamCases) || 0)),
+          lastFtok: String(parsed.lastFtok || ""),
+          lastCtok: String(parsed.lastCtok || ""),
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeSpinState(spinsVal, casesVal, extraMeta = {}) {
+      if (isAdminUser) return;
+      const safeSpins = Math.max(0, Math.floor(Number(spinsVal) || 0));
+      const safeCases = Math.max(0, Math.floor(Number(casesVal) || 0));
+      const prev = readSavedSpinStateSync() || {};
+      const payload = {
+        spins: safeSpins,
+        cases: safeCases,
+        lastParamSpins: extraMeta.lastParamSpins !== undefined ? extraMeta.lastParamSpins : (prev.lastParamSpins || 0),
+        lastParamCases: extraMeta.lastParamCases !== undefined ? extraMeta.lastParamCases : (prev.lastParamCases || 0),
+        lastFtok: extraMeta.lastFtok !== undefined ? extraMeta.lastFtok : (prev.lastFtok || ""),
+        lastCtok: extraMeta.lastCtok !== undefined ? extraMeta.lastCtok : (prev.lastCtok || ""),
+      };
+
+      try {
+        localStorage.setItem(SPIN_STATE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+
+      if (tg && tg.CloudStorage && typeof tg.CloudStorage.setItem === "function") {
+        try {
+          tg.CloudStorage.setItem(SPIN_STATE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+    }
+
+    loadUsedTokensSync();
+
+    let availableSpins = Infinity;
+    let availableCases = Infinity;
+    let pendingFortuneToken = "";
+    let pendingCaseToken = "";
+
+    if (!isAdminUser) {
+      const saved = readSavedSpinStateSync();
+      const hasSpinsParam = params.has("spins");
+      const hasCasesParam = params.has("cases");
+
+      if (!saved) {
+        availableSpins = paramSpins;
+        availableCases = paramCases;
+        writeSpinState(availableSpins, availableCases, {
+          lastParamSpins: paramSpins,
+          lastParamCases: paramCases,
+          lastFtok: rawFortuneToken,
+          lastCtok: rawCaseToken,
+        });
+      } else {
+        // Если пришёл новый токен, которого ещё не было и он не использован — начисляем по параметру
+        const isNewFtok = rawFortuneToken && rawFortuneToken !== saved.lastFtok && !isTokenUsed(rawFortuneToken);
+        const isNewCtok = rawCaseToken && rawCaseToken !== saved.lastCtok && !isTokenUsed(rawCaseToken);
+
+        // Если без токена передали больше круток, чем было в прошлый раз — добавляем разницу
+        const deltaSpins = !rawFortuneToken && hasSpinsParam && paramSpins > saved.lastParamSpins
+          ? paramSpins - saved.lastParamSpins
+          : 0;
+        const deltaCases = !rawCaseToken && hasCasesParam && paramCases > saved.lastParamCases
+          ? paramCases - saved.lastParamCases
+          : 0;
+
+        if (isNewFtok) {
+          availableSpins = Math.max(saved.spins, paramSpins);
+        } else if (deltaSpins > 0) {
+          availableSpins = saved.spins + deltaSpins;
+        } else {
+          availableSpins = saved.spins;
+        }
+
+        if (isNewCtok) {
+          availableCases = Math.max(saved.cases, paramCases);
+        } else if (deltaCases > 0) {
+          availableCases = saved.cases + deltaCases;
+        } else {
+          availableCases = saved.cases;
+        }
+
+        writeSpinState(availableSpins, availableCases, {
+          lastParamSpins: hasSpinsParam ? paramSpins : saved.lastParamSpins,
+          lastParamCases: hasCasesParam ? paramCases : saved.lastParamCases,
+          lastFtok: rawFortuneToken || saved.lastFtok,
+          lastCtok: rawCaseToken || saved.lastCtok,
+        });
+      }
+
+      if (rawFortuneToken && !isTokenUsed(rawFortuneToken) && availableSpins > 0) {
+        pendingFortuneToken = rawFortuneToken;
+      }
+      if (rawCaseToken && !isTokenUsed(rawCaseToken) && availableCases > 0) {
+        pendingCaseToken = rawCaseToken;
+      }
+
+      // Синхронизируем с Telegram CloudStorage (если там сохранён меньший остаток)
+      if (tg && tg.CloudStorage && typeof tg.CloudStorage.getItem === "function") {
+        tg.CloudStorage.getItem(USED_TOKENS_KEY, (err, val) => {
+          if (!err && val) {
+            try {
+              JSON.parse(val).forEach((t) => t && usedTokens.add(String(t)));
+              localStorage.setItem(USED_TOKENS_KEY, JSON.stringify([...usedTokens]));
+            } catch (e) {}
+          }
+        });
+
+        tg.CloudStorage.getItem(SPIN_STATE_KEY, (err, val) => {
+          if (!err && val) {
+            try {
+              const cloud = JSON.parse(val);
+              if (cloud && typeof cloud.spins === "number" && typeof cloud.cases === "number") {
+                const sameAsCurrentBatch =
+                  (cloud.lastFtok || "") === (rawFortuneToken || "") &&
+                  (cloud.lastCtok || "") === (rawCaseToken || "") &&
+                  Number(cloud.lastParamSpins || 0) === paramSpins &&
+                  Number(cloud.lastParamCases || 0) === paramCases;
+
+                if (sameAsCurrentBatch) {
+                  availableSpins = Math.min(availableSpins, Math.max(0, Math.floor(cloud.spins)));
+                  availableCases = Math.min(availableCases, Math.max(0, Math.floor(cloud.cases)));
+                  writeSpinState(availableSpins, availableCases);
+                  if (typeof updateSpinButtons === "function") updateSpinButtons();
+                  if (typeof updateCaseButtons === "function") updateCaseButtons();
+                }
+              }
+            } catch (e) {}
+          }
+        });
+      }
+    }
 
     let items = [
       { id: "bear", emoji: "🧸", name: "Мишка", stars: 15, coins: 300 },
@@ -1641,6 +1821,7 @@
     });
 
     function claimBearAndClose(sourceType, token) {
+      if (token) markTokenUsed(token);
       const deepLink = `https://t.me/${botUsername}?start=${encodeURIComponent(`claimbear_${sourceType}_${token}`)}`;
       notifyBackendWithoutClosing("claim_bear", { source: sourceType, token });
       try {
@@ -1763,9 +1944,10 @@
     let wheelSpinning = false;
 
     function updateSpinButtons() {
-      const labelCount = isAdminUser ? "∞" : String(availableSpins);
+      const safeSpins = isAdminUser ? Infinity : Math.max(0, Math.floor(Number(availableSpins) || 0));
+      const labelCount = isAdminUser ? "∞" : String(safeSpins);
       openSpinBtn.textContent = `Открыть (${labelCount})`;
-      openSpinBtn.disabled = wheelSpinning || (!isAdminUser && availableSpins <= 0);
+      openSpinBtn.disabled = wheelSpinning || (!isAdminUser && safeSpins <= 0);
       buySpinBtn.disabled = wheelSpinning;
     }
 
@@ -1804,12 +1986,29 @@
 
     openSpinBtn.addEventListener("click", () => {
       if (wheelSpinning || (!isAdminUser && availableSpins <= 0)) {
+        updateSpinButtons();
         SoundEngine.playError();
         return;
       }
+
+      const activeToken = pendingFortuneToken;
+      if (activeToken && isTokenUsed(activeToken)) {
+        availableSpins = 0;
+        pendingFortuneToken = "";
+        writeSpinState(0, availableCases);
+        updateSpinButtons();
+        SoundEngine.playError();
+        return;
+      }
+
       wheelSpinning = true;
       if (!isAdminUser) {
         availableSpins = Math.max(0, availableSpins - 1);
+        writeSpinState(availableSpins, availableCases);
+      }
+      if (activeToken) {
+        markTokenUsed(activeToken);
+        pendingFortuneToken = "";
       }
       updateSpinButtons();
       wheelPrizeBox.classList.remove("show");
@@ -1831,8 +2030,7 @@
       currentWheelAngle += extraSpins + delta;
       fortuneWheel.style.transform = `rotate(${currentWheelAngle}deg)`;
 
-      const claimToken = pendingFortuneToken || `f_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      pendingFortuneToken = "";
+      const claimToken = activeToken || `f_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       setTimeout(() => {
         if (prize.isBear) {
@@ -1887,9 +2085,10 @@
     let caseOpening = false;
 
     function updateCaseButtons() {
-      const labelCount = isAdminUser ? "∞" : String(availableCases);
+      const safeCases = isAdminUser ? Infinity : Math.max(0, Math.floor(Number(availableCases) || 0));
+      const labelCount = isAdminUser ? "∞" : String(safeCases);
       openCaseBtn.textContent = `Открыть (${labelCount})`;
-      openCaseBtn.disabled = caseOpening || (!isAdminUser && availableCases <= 0);
+      openCaseBtn.disabled = caseOpening || (!isAdminUser && safeCases <= 0);
       buyCaseBtn.disabled = caseOpening;
     }
 
@@ -1948,12 +2147,29 @@
 
     openCaseBtn.addEventListener("click", () => {
       if (caseOpening || (!isAdminUser && availableCases <= 0)) {
+        updateCaseButtons();
         SoundEngine.playError();
         return;
       }
+
+      const activeToken = pendingCaseToken;
+      if (activeToken && isTokenUsed(activeToken)) {
+        availableCases = 0;
+        pendingCaseToken = "";
+        writeSpinState(availableSpins, 0);
+        updateCaseButtons();
+        SoundEngine.playError();
+        return;
+      }
+
       caseOpening = true;
       if (!isAdminUser) {
         availableCases = Math.max(0, availableCases - 1);
+        writeSpinState(availableSpins, availableCases);
+      }
+      if (activeToken) {
+        markTokenUsed(activeToken);
+        pendingCaseToken = "";
       }
       updateCaseButtons();
       casePrizeBox.classList.remove("show");
@@ -1977,8 +2193,7 @@
         });
       });
 
-      const claimToken = pendingCaseToken || `c_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      pendingCaseToken = "";
+      const claimToken = activeToken || `c_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       setTimeout(() => {
         const winTile = caseTrack.querySelector(`.strip-tile[data-index="${WIN_INDEX}"]`);
